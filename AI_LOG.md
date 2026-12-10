@@ -99,3 +99,5 @@ On 2026-12-11, the user requested that the SPEC show the four screenshots suppli
 | `git fetch origin` and `git rev-list --left-right --count HEAD...origin/main` and `HEAD...origin/develop` | The course worktree and both remote branches started at `314f54a`. |
 | `Copy-Item`, System.Drawing image format check, `Get-FileHash`, and `Move-Item` | The four supplied `.jpg` names contained PNG data. The published copies use `.png` and retain the original bytes. |
 | `node --input-type=module` and `git diff --check` | Verified all four embedded paths, matching image bytes, the section anchor, and all ten story headings. The whitespace check passed. |
+
+The user clarified that the screenshots should be visible directly in the SPEC. Moved the four inline images before Roles in both local copies. `node --input-type=module` verified the four image paths and ten story headings in each copy. `git diff --check` passed in both repositories.

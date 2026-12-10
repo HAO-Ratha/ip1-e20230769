@@ -11,7 +11,7 @@
 - [ ] Confirm teacher access and course acceptance of the public repository. The user authorized the public push.
 - [ ] Repeat the fresh-clone check from the published course branch and review the checkpoint with the supervisor.
 - [x] Publish the Check 1 commit `314f54a` and `check-1` tag to the course repository.
-- [x] Replace the SPEC wireframe pointer with four embedded desktop and mobile screenshots. Verify all four image paths and the section link.
+- [x] Show four desktop and mobile screenshots inline at the top of the SPEC. Verify all four image paths.
 
 Check 1 uses the existing typed frontend fixtures. Browser checks cover the demo and its navigation. MVP acceptance remains tracked separately in `docs/TRACEABILITY.csv`. See `AI_LOG.md` for commands and results. Explain-back files are `docs/SPEC.md`, `src/router/index.ts`, and `src/views/BookRoomView.vue`.
 

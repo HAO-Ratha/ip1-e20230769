@@ -14,4 +14,4 @@
 - **Documentation tracking** — At the user's request, keep `docs/SPEC.md` and `docs/wireframes/` eligible for Git and ignore the rest of `docs/`.
 - **Course repository** — Use `HAO-Ratha/ip1-e20230769` and prepare the Check 1 release on `develop`. Publish after the repository meets the SRS visibility requirement or the supervisor approves an exception. Changes to `main` require separate authorization.
 - **Check 1 publication** — The user explicitly directed publication to the public course repository and authorized `main`. Supervisor acceptance of public visibility remains pending.
-- **SPEC wireframes** — Embed the four supplied screenshots in `docs/SPEC.md`. Store the copies in `resource/Web-page/` with the `.png` extension that matches their file format.
+- **SPEC wireframes** — Embed the four supplied screenshots before Roles in `docs/SPEC.md`. Store the published copies in `resource/Web-page/` with the `.png` extension that matches their file format.
