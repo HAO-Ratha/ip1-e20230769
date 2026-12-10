@@ -1,0 +1,91 @@
+# AI log
+
+## Pre-implementation audit
+
+The request was to inspect the project against SRS v1.1, identify the open checkpoint, and plan the next checkpoint for human approval. The audit retained a Check 1 proposal and deferred backend, live authentication, and reactive mock behavior to the SRS milestones that call for them.
+
+| Commands used | Observed result |
+| --- | --- |
+| `Get-Content AGENTS.md`, `Get-Content .agents/skills/campus-booking/SKILL.md`, `Get-Content START_CODEX.md`, `Get-Content docs/MASTER_PLAN.md`, `Get-Content docs/TRACEABILITY.csv`, and `Get-Content docs/SRS.txt -Encoding utf8` | Reviewed project rules, gates, and requirements. |
+| `rg --files --hidden -g '!.git/**'`, `git status --short --branch --untracked-files=all -- .`, `git rev-parse --show-toplevel`, `git ls-files -- .`, `git log -1 --format='%h %s'`, `git tag --list`, and `git -C .. ls-tree --name-only HEAD` | `week03` at `672c6d8` has no tags. The parent course repository tracks the Campus Events project. Campus-Booking had only untracked planning files before this audit record. |
+| `Import-Csv docs/TRACEABILITY.csv`, PowerShell regex extraction from `Get-Content docs/SRS.txt -Raw -Encoding utf8`, and `Compare-Object $ids $matrix` | 102 matrix rows matched 102 distinct SRS IDs. All rows were `NOT RUN` and had empty evidence fields. |
+| `node --version` and `npm.cmd --version` | Local Node `v25.9.0` and npm `11.12.1`. Dependencies and runtime compatibility remain unverified. |
+
+No project install, build, or tests ran during the audit.
+
+## Check1 :Week 2 approval update
+
+On 2026-12-01, the user confirmed Week 2 approval. The private course repository, teacher access, and Check 1 authorization remain pending. `Get-Content CHECK.md`, `Get-Content AI_LOG.md`, `Get-Content DECISIONS.md`, and `git status --short --branch --untracked-files=all -- .` confirmed the existing audit records and working-tree status before the update.
+
+## Check 3 :frontend work
+
+The user directed work to advance past Check 2 and start on the frontend. The existing Vue shell, routes, stores, and booking journey were reused. The approval queue was replaced with automatic confirmation and mock admin key actions to align with SRS v1.1. The API contract and in-memory NestJS backend remain open Check 3 deliverables.
+
+| Command | Outcome |
+| --- | --- |
+| `git status --short --branch`, `rg --files -g '!package-lock.json'`, and `Get-Content docs/SRS.txt -Encoding utf8` | Found the existing Vue application in the untracked project folder. The parent Git repository is still on `week03`. |
+| `npm.cmd install --no-audit --no-fund --fetch-retries=0` | Default sandbox attempt hit registry `EACCES`. Approved retry installed 55 packages and generated the lockfile. npm reported that the existing Lucide package is deprecated. |
+| `npm.cmd run build` | Passed TypeScript checks and the Vite production build. |
+| `node --test tests/booking-rules.test.mjs` | Six passed, zero failed, zero skipped. This verifies the frontend mock rules with fixed timestamps. |
+| `npm.cmd run dev -- --host 127.0.0.1 --port 5177 --strictPort` and `Invoke-WebRequest` against `/` and `/admin/bookings` | Vite started and both requests returned 200. The requests verified route serving. |
+| Inline Chrome DevTools smoke driven by `node --input-type=module` | Exited during the first sign-in wait with unsettled top-level await. Interactive browser coverage remains unverified. |
+| `git check-ignore node_modules dist` | Both generated directories are ignored by Git. |
+
+## Phone layout and room illustrations
+
+The user requested better phone layouts and an image from the room resource directory for each room. A temporary System.Drawing contact sheet showed unlabeled artwork and portraits. Eight illustrations were assigned to the room fixtures and reused across the catalogue, schedule, and booking results. The contact sheet was removed after inspection.
+
+| Command | Outcome |
+| --- | --- |
+| `npm.cmd run build` | Passed type checking and the production build. Vite emitted eight room image assets. |
+| `node --test tests/booking-rules.test.mjs` | Six passed, zero failed, zero skipped. |
+| `npm.cmd install --prefix (Join-Path $env:TEMP 'campus-booking-viewport') playwright-core --no-audit --no-fund --fetch-retries=0` | Installed a temporary browser driver outside the project with approval. |
+| Inline Playwright/Chrome check driven by `node --input-type=module` against `http://127.0.0.1:5173` | Initial navigation timed out. The approved retry verified the dashboard, Rooms, Book a Room, My Bookings, Bookings & Keys, and Reports at 360 px, 390 px, and 1440 px. No page-level overflow was detected and all eight distinct catalogue images loaded at each width. |
+| Follow-up Playwright/Chrome run at 360 px | The room search returned selectable results with an image loaded and no page-level overflow. |
+
+## Check 3 architecture review
+
+On 2026-12-10, reviewed the proposed three folders under `src/`. The review found the Vue frontend and its in-browser mock API. NestJS and Prisma are planned for Checks 3 and 4 respectively. The proposed folders fit the SRS responsibilities, and the explicit course paths need review before a move. The source layout is still the baseline for the checks below.
+
+| Command or reference | Observed result |
+| --- | --- |
+| `Get-Content` on `AGENTS.md`, the campus-booking skill, `docs/SRS.txt`, `docs/MASTER_PLAN.md`, and `docs/TRACEABILITY.csv` | Reviewed the three-layer architecture, checkpoint order, and the paths `src/api/`, `backend/requests.http`, and `backend/.env.test`. |
+| `git rev-parse --show-toplevel` and `git status --short --branch -- .` | Git uses the parent course repository on branch `week06`. Campus-Booking appears untracked in that repository. |
+| `rg --files` and `Get-Content` on the Vue entry, build configuration, mock API, stores, and tests | Identified the frontend entry path, aliases, TypeScript include patterns, room image imports, and mock test import that would need retargeting. |
+| [Prisma Config reference](https://docs.prisma.io/docs/orm/reference/prisma-config-reference) | Confirmed that Prisma supports a custom schema location and migration and seed configuration. |
+| `npm.cmd run typecheck` | Passed with exit code 0. |
+| `node --test tests/booking-rules.test.mjs` | Six passed, zero failed, zero skipped. |
+
+## Check 1 specification, wireframes, and clean-clone evidence
+
+On 2026-12-10, the user requested the Check 1 items from SRS §14. Added the ten MVP stories and their criteria, two roles, and the 16-endpoint guard table. Created wireframes for Login, Rooms, Book a Room, and My Bookings. Reused the current Vue demo and its sample data for the required screen checks.
+
+| Command or check | Observed result |
+| --- | --- |
+| `Get-Content` and `rg` on the engineering rules, `docs/Mile-stone.md`, `docs/SRS.txt`, `docs/MASTER_PLAN.md`, and the Vue routes and views | Matched the requested checklist to SRS §14 Check 1. The course milestone checklist uses different tags and dates. |
+| PowerShell `Select-String` and `Compare-Object` on `docs/SPEC.md` and `docs/SRS.txt` | All ten specified story IDs and all 16 guard endpoints matched the source. Checked four wireframe headings and aligned boxes. |
+| `git rev-parse --show-toplevel`, `git status --short --branch -- .`, `git ls-tree -d HEAD -- .`, and `git tag --list check-1` | Campus-Booking is untracked under the parent `IP-GIC-2026` repository on `week06`. The parent HEAD has no Campus Booking project tree and there is no `check-1` tag. |
+| `git init`, `git add --all`, a temporary `git commit`, and `git clone --no-local` | Created and cloned a disposable snapshot outside the worktree. The clean clone had no `node_modules`. The snapshot used a local verification identity. |
+| `npm.cmd ci --offline --no-audit --no-fund` in the clone | Installed 55 packages from the lockfile using the local npm cache. npm reported that the existing Lucide package is deprecated. |
+| `npm.cmd run dev -- --host 127.0.0.1 --port 5179 --strictPort` and `npm.cmd run build` in the clone | Windows sandbox permissions initially blocked esbuild from resolving the Vite config. With the approved retry, Vite served the app and the build passed. |
+| Disposable Chrome DevTools probe executed with `node` against `http://127.0.0.1:5179` | The first run expected a booking that belongs to a different user. After correcting the probe to check the seeded bookings belonging to Pisey and the absence of the other user's booking, all four screens passed at 360 px and 1440 px. The checks confirmed initial login redirect, loaded room images, booking controls, personal booking rows, and no page-level horizontal overflow or uncaught browser exceptions. |
+| `node --test tests/booking-rules.test.mjs` in the clone | Six passed, zero failed, zero skipped. These are mock business-rule tests. |
+| `git ls-files` and Node file comparison | The 88 source, test, dependency, and asset files checked in the clone matched the worktree after normalizing Git checkout line endings in text files. |
+
+Fresh-clone evidence covers the local snapshot. The approved private course repository, teacher access, and checkpoint review are pending. This leaves the course clone and `check-1` tag open.
+
+### Git tracking for documentation
+
+Added the requested documentation exceptions to `.gitignore`. `git check-ignore -q -- <path>` confirmed the rule for existing files and sample nested paths. `git ls-files --others --exclude-standard -- docs` listed `docs/SPEC.md` and `docs/wireframes/README.md`.
+
+### Check 1 course repository preparation
+
+The user selected `HAO-Ratha/ip1-e20230769` for this project and requested publication of the Check 1 package. The course clone's existing `main` is the base of `develop`.
+
+| Command or check | Observed result |
+| --- | --- |
+| `git ls-remote --heads --tags origin` and GitHub's repository API | The course remote had `main` at `121a5ce` and GitHub reported public visibility during preflight. The SRS specifies a private course repository. |
+| `git switch --no-track -c develop origin/main` and copy based on `git ls-files` | Prepared `develop` and copied 96 eligible files from the existing Campus Booking worktree, honoring its ignore rules. |
+| `npm.cmd ci --offline --no-audit --no-fund` and `npm.cmd run build` in the course clone | Installed 55 packages from the lockfile and built the app successfully. |
+| `node --test tests/booking-rules.test.mjs` in the course clone | Six passed, zero failed, zero skipped. |
+| `git diff --cached --check`, `git ls-files -- docs`, and staged credential-pattern scan | No whitespace errors or known credential patterns were found. The staged documents under `docs/` were the SPEC and wireframes. |

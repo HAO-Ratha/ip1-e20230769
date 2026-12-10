@@ -1,0 +1,40 @@
+# Check 1 — frontend demo and specification
+
+- [x] Week 2 domain approval confirmed by the user on 2026-12-01.
+- [x] The user requested the SRS §14 Check 1 deliverables on 2026-12-10.
+- [x] Record all ten user stories, acceptance criteria, two roles, and the API guard table in `docs/SPEC.md`.
+- [x] Provide four wireframes in `docs/wireframes/` and verify the four corresponding Vue demo screens.
+- [x] Install dependencies from the lockfile and start Vite in a fresh clone of a disposable project snapshot. Verify Login, Rooms, Book a Room, and My Bookings in Chrome at 360 px and 1440 px.
+- [x] Keep the first entries and add current evidence in `AI_LOG.md` and `DECISIONS.md`.
+- [x] Verify that Git includes `docs/SPEC.md` and `docs/wireframes/` and ignores the other contents of `docs/`.
+- [x] The user selected `HAO-Ratha/ip1-e20230769` as the course repository and requested publication of Check 1 on the configured development branch.
+- [ ] Confirm private visibility and teacher access. GitHub reported public visibility during publication preflight.
+- [ ] Repeat the fresh-clone check from the published course branch and review the checkpoint with the supervisor.
+- [ ] Publish the Check 1 commit and `check-1` tag to the confirmed course repository.
+
+Check 1 uses the existing typed frontend fixtures. Browser checks cover the demo and its navigation. MVP acceptance remains tracked separately in `docs/TRACEABILITY.csv`. See `AI_LOG.md` for commands and results. Explain-back files are `docs/SPEC.md`, `src/router/index.ts`, and `src/views/BookRoomView.vue`.
+
+## Check 3 — frontend work
+
+- [x] User directed work to advance past Check 2. The production build was verified locally. The Check 2 review document, dedicated room-detail route, and 404 page were not present in the inspected worktree.
+- [x] Replace the approval queue with mock automatic confirmation and an admin bookings and keys screen.
+- [x] Verify booking rules with six fixed-clock cases and compile the production frontend.
+- [ ] Complete a full browser flow. Vite served the frontend routes, but the headless Chrome smoke did not complete.
+- [ ] Complete the Check 3 API contract, request examples, and NestJS modules with DTO whitelist and HTTP status tests.
+- [ ] Review the milestone before authorizing a tag or push.
+
+Commands and outcomes are recorded in `AI_LOG.md`. Explain-back files are `src/services/bookingRules.ts`, `src/stores/bookings.ts`, and `src/views/AdminBookingsView.vue`.
+
+### Phone layout and room illustrations
+
+- [x] Verify six signed-in routes at 360 px, 390 px, and 1440 px in Chrome with no page-level horizontal overflow.
+- [x] Confirm eight distinct room illustrations load on the Rooms page at each width.
+- [x] Submit a room search at 360 px and verify result thumbnails load without page-level overflow.
+
+The timeline retains its own horizontal scrolling. For the phone layout changes, review `src/components/RoomPhoto.vue`, `src/components/AppSidebar.vue`, and `src/views/MyBookingsView.vue`.
+
+### Check 3 architecture review
+
+- [x] Review the proposed `src/frontend`, `src/backend`, and `src/db` layout against the current Vue app and SRS v1.1.
+- [x] Verify the existing Vue type check and six mock booking tests.
+- [ ] Review the proposed path changes with the supervisor before reorganizing the source. SRS §§9, 11.3, 12.3, and 14 name paths that the proposal would relocate.
