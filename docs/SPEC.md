@@ -1,6 +1,6 @@
 # Campus Meeting Room Booking specification
 
-This document records the ten MVP stories and API access rules from Campus Meeting Room Booking System SRS v1.1 §§5–6. The [Check 1 wireframes](wireframes/README.md) cover Login, Rooms, Book a Room, and My Bookings. The current Vue screens use local fixtures and demo sign-in. The criteria below describe the full MVP.
+This document records the ten MVP stories and API access rules from Campus Meeting Room Booking System SRS v1.1 §§5–6. The [Check 1 wireframes](#check-1-wireframes) show the four screens at desktop and mobile widths. The current Vue screens use local fixtures and demo sign-in. The criteria below describe the full MVP.
 
 ## Roles
 
@@ -136,3 +136,23 @@ Each list accepts `page` and `limit` and returns `{ data, total, page, limit }`.
 
 - SRS §4.2 expects administrators to view all rooms, while §10 describes `GET /rooms` as an active-room list. The administrator listing contract needs review before implementation.
 - BR-05 checks overlap within scheduled intervals and BR-14 blocks new bookings by the overdue key holder. The policy for room access after an overdue booking's scheduled end and for early handover alongside a neighboring booking needs review.
+
+## Check 1 wireframes
+
+Each image shows the desktop and mobile versions side by side.
+
+### Login · `/login`
+
+![Desktop and mobile sign-in screens with a name field and demo role selector](../resource/Web-page/Login.png)
+
+### Rooms · `/rooms`
+
+![Desktop room grid and mobile room list with search, filters, and availability](../resource/Web-page/Room.png)
+
+### Book a Room · `/book`
+
+![Desktop and mobile booking screens with room selection and a booking summary](../resource/Web-page/Book%20a%20room.png)
+
+### My Bookings · `/bookings`
+
+![Desktop and mobile reservation lists with status tabs and booking actions](../resource/Web-page/My%20booking.png)

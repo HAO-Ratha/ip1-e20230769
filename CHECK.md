@@ -8,9 +8,10 @@
 - [x] Keep the first entries and add current evidence in `AI_LOG.md` and `DECISIONS.md`.
 - [x] Verify that Git includes `docs/SPEC.md` and `docs/wireframes/` and ignores the other contents of `docs/`.
 - [x] The user selected `HAO-Ratha/ip1-e20230769` as the course repository and requested publication of Check 1 on the configured development branch.
-- [ ] Confirm private visibility and teacher access. GitHub reported public visibility during publication preflight.
+- [ ] Confirm teacher access and course acceptance of the public repository. The user authorized the public push.
 - [ ] Repeat the fresh-clone check from the published course branch and review the checkpoint with the supervisor.
-- [ ] Publish the Check 1 commit and `check-1` tag to the confirmed course repository.
+- [x] Publish the Check 1 commit `314f54a` and `check-1` tag to the course repository.
+- [x] Replace the SPEC wireframe pointer with four embedded desktop and mobile screenshots. Verify all four image paths and the section link.
 
 Check 1 uses the existing typed frontend fixtures. Browser checks cover the demo and its navigation. MVP acceptance remains tracked separately in `docs/TRACEABILITY.csv`. See `AI_LOG.md` for commands and results. Explain-back files are `docs/SPEC.md`, `src/router/index.ts`, and `src/views/BookRoomView.vue`.
 

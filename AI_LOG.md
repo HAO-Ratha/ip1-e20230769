@@ -89,3 +89,13 @@ The user selected `HAO-Ratha/ip1-e20230769` for this project and requested publi
 | `npm.cmd ci --offline --no-audit --no-fund` and `npm.cmd run build` in the course clone | Installed 55 packages from the lockfile and built the app successfully. |
 | `node --test tests/booking-rules.test.mjs` in the course clone | Six passed, zero failed, zero skipped. |
 | `git diff --cached --check`, `git ls-files -- docs`, and staged credential-pattern scan | No whitespace errors or known credential patterns were found. The staged documents under `docs/` were the SPEC and wireframes. |
+
+### Check 1 screenshot update
+
+On 2026-12-11, the user requested that the SPEC show the four screenshots supplied in `resource/Web-page/` and asked to publish the documentation update to `main`. The previous public push put `314f54a` on `develop` and `main` with the `check-1` tag, as the user authorized.
+
+| Command or check | Observed result |
+| --- | --- |
+| `git fetch origin` and `git rev-list --left-right --count HEAD...origin/main` and `HEAD...origin/develop` | The course worktree and both remote branches started at `314f54a`. |
+| `Copy-Item`, System.Drawing image format check, `Get-FileHash`, and `Move-Item` | The four supplied `.jpg` names contained PNG data. The published copies use `.png` and retain the original bytes. |
+| `node --input-type=module` and `git diff --check` | Verified all four embedded paths, matching image bytes, the section anchor, and all ten story headings. The whitespace check passed. |
