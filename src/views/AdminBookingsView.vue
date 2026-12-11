@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import LoadFeedback from '@/components/LoadFeedback.vue'
 import { bookingLabels, canIssueKey, isOverdue } from '@/services/bookingRules'
 import { useBookingsStore } from '@/stores/bookings'
 import { useRoomsStore } from '@/stores/rooms'
@@ -38,7 +39,9 @@ async function update(id: string, action: 'issueKey' | 'returnKey' | 'cancel') {
     <h1 class="page-title">Bookings &amp; Keys</h1>
     <label class="filter"><input v-model="overdueOnly" type="checkbox" /> Overdue keys only</label>
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <p v-if="bookings.loading" role="status">Loading bookings…</p>
+    <LoadFeedback v-if="bookings.loading || rooms.loading || bookings.error || rooms.error"
+      :loading="bookings.loading || rooms.loading" :error="bookings.error || rooms.error" label="Loading bookings…"
+      @retry="bookings.load(); rooms.load()" />
     <ul v-else-if="shown.length" class="list">
       <li v-for="booking in shown" :key="booking.id" class="card">
         <div class="grow">

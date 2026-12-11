@@ -4,7 +4,7 @@ import { api } from '@/services/api'
 import { blocksRoom, bookingTime, overlapsBooking } from '@/services/bookingRules'
 import { useAuthStore } from '@/stores/auth'
 import { useRoomsStore } from '@/stores/rooms'
-import type { Booking, BookingInput, Room, Tone } from '@/types'
+import type { Booking, BookingInput, Tone } from '@/types'
 import { DAY_END, DAY_START, todayISO, toMinutes } from '@/utils/time'
 
 const TONES: Tone[] = ['blue', 'green', 'purple']
@@ -17,6 +17,7 @@ export const useBookingsStore = defineStore('bookings', () => {
 
   const bookings = ref<Booking[]>([])
   const loading = ref(false)
+  const error = ref('')
   const selectedDate = ref(todayISO())
 
   const active = computed(() => bookings.value.filter(blocksRoom))
@@ -33,10 +34,11 @@ export const useBookingsStore = defineStore('bookings', () => {
   const isFree = (roomId: string, date: string, start: string, end: string) =>
     !active.value.some((b) => b.roomId === roomId && overlapsBooking(b, { date, start, end }))
 
-  function availableRooms(date: string, start: string, end: string, capacity: number): Room[] {
+  function roomsForSlot(date: string, start: string, end: string, capacity: number) {
     return roomsStore.rooms
-      .filter((r) => r.capacity >= capacity && isFree(r.id, date, start, end))
-      .sort((a, b) => a.capacity - b.capacity) // closest fit first
+      .filter((room) => room.capacity >= capacity)
+      .map((room) => ({ room, available: isFree(room.id, date, start, end) }))
+      .sort((a, b) => Number(b.available) - Number(a.available) || a.room.capacity - b.room.capacity)
   }
 
   const availabilityToday = computed(() => {
@@ -49,13 +51,20 @@ export const useBookingsStore = defineStore('bookings', () => {
   })
 
   async function load() {
+    if (loading.value) return
     loading.value = true
-    try { bookings.value = await api.listBookings() } finally { loading.value = false }
+    error.value = ''
+    try {
+      bookings.value = await api.listBookings()
+    } catch {
+      error.value = 'Could not load bookings.'
+    } finally {
+      loading.value = false
+    }
   }
 
   async function create(input: BookingInput): Promise<Booking> {
-    const room = roomsStore.byId(input.roomId)
-    if (!room || !auth.user) throw new Error('Sign in and choose a room first.')
+    if (!auth.user) throw new Error('Sign in first.')
     const booking: Booking = {
       ...input,
       id: crypto.randomUUID(),
@@ -77,8 +86,8 @@ export const useBookingsStore = defineStore('bookings', () => {
   }
 
   return {
-    bookings, loading, selectedDate, mine, myToday, myUpcoming, availabilityToday,
-    forRoomOnDate, isFree, availableRooms, load, create,
+    bookings, loading, error, selectedDate, mine, myToday, myUpcoming, availabilityToday,
+    forRoomOnDate, roomsForSlot, load, create,
     update,
   }
 })

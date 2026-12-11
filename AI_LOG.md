@@ -113,3 +113,16 @@ Drafted `docs/PROPOSAL.md` from the user-supplied M0 checklist, the SRS, and the
 ### Proposal ER diagram
 
 Added the SRS §8 data model to `docs/PROPOSAL.md` as an inline Mermaid diagram. Extracted the fenced block using `Get-Content` and rendered it in a temporary headless Chrome session using Mermaid. The generated SVG included User, Room, Booking, both foreign keys, and both relationship labels. `git fetch origin` and `git rev-list --left-right --count` confirmed the two remote branches matched the starting commit. `git diff --check` passed.
+
+## Check 2 / M1 frontend prototype
+
+Added the room detail and 404 routes, ESLint, the local JSON mock fixtures, and recoverable loading and error states. The booking form binds start and end times and attaches the SRS validation messages to the relevant fields. Booking and key operations continue to update the shared Pinia store. The component review and M1 explain-back are in `docs/REVIEW.md` and `MILESTONES.md`.
+
+| Command or check | Observed result |
+| --- | --- |
+| `npm.cmd install --save-dev eslint@9 @eslint/js@9 eslint-plugin-vue@10 vue-eslint-parser@10 typescript-eslint@8 globals@16 --no-audit --no-fund --fetch-retries=0` followed by `npm.cmd install --save-dev eslint@10 @eslint/js@10 --no-audit --no-fund --fetch-retries=0` | Installed the Vue and TypeScript lint tooling. npm reported ESLint 9 deprecated, so the app uses ESLint 10. |
+| `npm.cmd run lint` and `npm.cmd run build` | ESLint passed. Strict TypeScript checking and the Vite production build passed. |
+| `node --test tests/booking-rules.test.mjs` | Seven passed, zero failed, zero skipped. Includes field metadata for the time validation errors and fixed-clock booking and key rules. |
+| `npm.cmd run dev -- --host 127.0.0.1 --port 5183 --strictPort` and a temporary Playwright/Chrome smoke | Verified routes, loading, fixture failure and retry, empty states, time validation, unavailable rooms, no-reload booking and cancellation, the admin guard, and key issue and return at 360 px and 1440 px. The test fixed the browser clock for reproducible slots. |
+
+The checkpoint uses SRS Check 2 for the frontend scope and includes the M1 lint and explain-back requirements. The tests above cover the local mock.

@@ -2,12 +2,16 @@ import type { Booking, BookingInput, User } from '../types/index'
 
 const MINUTE = 60_000
 
+export type BookingTimeField = 'start' | 'end'
+
 export class BookingError extends Error {
   readonly statusCode: number
+  readonly field?: BookingTimeField
 
-  constructor(statusCode: number, message: string) {
+  constructor(statusCode: number, message: string, field?: BookingTimeField) {
     super(message)
     this.statusCode = statusCode
+    this.field = field
   }
 }
 
@@ -44,13 +48,13 @@ export function validateBookingTime(input: Pick<BookingInput, 'date' | 'start' |
   const start = bookingTime(input.date, input.start)
   const end = bookingTime(input.date, input.end)
   if (!Number.isFinite(start) || start <= now) {
-    throw new BookingError(400, 'Start time must be in the future')
+    throw new BookingError(400, 'Start time must be in the future', 'start')
   }
   if (!Number.isFinite(end) || end <= start) {
-    throw new BookingError(400, 'End time must be after start time')
+    throw new BookingError(400, 'End time must be after start time', 'end')
   }
   if (end - start > 120 * MINUTE) {
-    throw new BookingError(400, 'Booking cannot be longer than 2 hours')
+    throw new BookingError(400, 'Booking cannot be longer than 2 hours', 'end')
   }
 }
 

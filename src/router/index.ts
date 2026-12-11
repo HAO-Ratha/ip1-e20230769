@@ -12,11 +12,12 @@ const router = createRouter({
     { path: '/', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: 'Dashboard' } },
     { path: '/book', name: 'book', component: () => import('@/views/BookRoomView.vue'), meta: { title: 'Book a Room' } },
     { path: '/rooms', name: 'rooms', component: () => import('@/views/RoomsView.vue'), meta: { title: 'Rooms' } },
+    { path: '/rooms/:id', name: 'room-detail', component: () => import('@/views/RoomDetailView.vue'), props: true, meta: { title: 'Room Details' } },
     { path: '/bookings', name: 'bookings', component: () => import('@/views/MyBookingsView.vue'), meta: { title: 'My Bookings' } },
     { path: '/approvals', redirect: '/admin/bookings' },
     { path: '/admin/bookings', name: 'admin-bookings', component: () => import('@/views/AdminBookingsView.vue'), meta: { admin: true, title: 'Bookings & Keys' } },
     { path: '/reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { admin: true, title: 'Reports' } },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { public: true, title: 'Page Not Found' } },
   ],
 })
 

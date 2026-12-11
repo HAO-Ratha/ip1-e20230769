@@ -1,0 +1,24 @@
+{
+  "rooms": [
+    { "id": "a101", "name": "Room A101", "capacity": 12, "floor": "Floor 1", "amenities": ["Projector", "Whiteboard"] },
+    { "id": "a102", "name": "Room A102", "capacity": 8, "floor": "Floor 1", "amenities": ["TV screen"] },
+    { "id": "b201", "name": "Room B201", "capacity": 20, "floor": "Floor 2", "amenities": ["Projector", "Video call"] },
+    { "id": "b202", "name": "Room B202", "capacity": 10, "floor": "Floor 2", "amenities": ["Whiteboard"] },
+    { "id": "c301", "name": "Room C301", "capacity": 30, "floor": "Floor 3", "amenities": ["Projector", "Video call", "Stage"] },
+    { "id": "c302", "name": "Room C302", "capacity": 6, "floor": "Floor 3", "amenities": ["TV screen"] },
+    { "id": "d101", "name": "Room D101", "capacity": 16, "floor": "Floor 4", "amenities": ["Projector", "Whiteboard"] },
+    { "id": "d102", "name": "Room D102", "capacity": 4, "floor": "Floor 4", "amenities": ["Phone booth"] }
+  ],
+  "bookings": [
+    { "id": "key-demo", "roomId": "a102", "title": "Practice key return", "dayOffset": -1, "start": "10:00", "end": "11:00", "tone": "green", "organizer": "Sokha", "status": "KEY_ISSUED" },
+    { "id": "s1", "roomId": "a101", "title": "Project Kickoff", "dayOffset": 0, "start": "09:00", "end": "10:30", "tone": "blue", "organizer": "Dara" },
+    { "id": "s2", "roomId": "a101", "title": "Team Sync", "dayOffset": 0, "start": "14:00", "end": "15:00", "tone": "blue", "organizer": "Pisey" },
+    { "id": "s3", "roomId": "a102", "title": "Data Review", "dayOffset": 0, "start": "10:30", "end": "12:00", "tone": "green", "organizer": "Nary" },
+    { "id": "s4", "roomId": "b201", "title": "Training: Spring Boot", "dayOffset": 0, "start": "13:00", "end": "15:00", "tone": "purple", "organizer": "Sokha" },
+    { "id": "s5", "roomId": "b202", "title": "AMS Meeting", "dayOffset": 0, "start": "09:00", "end": "10:00", "tone": "blue", "organizer": "Dara" },
+    { "id": "s6", "roomId": "c301", "title": "Workshop: Data Visualization", "dayOffset": 0, "start": "15:00", "end": "17:00", "tone": "purple", "organizer": "Pisey" },
+    { "id": "p1", "roomId": "b201", "title": "Quarterly Review", "dayOffset": 1, "start": "09:00", "end": "11:00", "tone": "blue", "organizer": "Sokha" },
+    { "id": "p2", "roomId": "c301", "title": "All-hands Prep", "dayOffset": 1, "start": "13:00", "end": "14:00", "tone": "purple", "organizer": "Dara" },
+    { "id": "p3", "roomId": "d101", "title": "Vendor Demo", "dayOffset": 1, "start": "10:00", "end": "11:30", "tone": "purple", "organizer": "Nary" }
+  ]
+}

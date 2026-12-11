@@ -6,6 +6,7 @@ import type { Room } from '@/types'
 export const useRoomsStore = defineStore('rooms', () => {
   const rooms = ref<Room[]>([])
   const loading = ref(false)
+  const error = ref('')
   const filterRoomId = ref<string>('all')
 
   const visibleRooms = computed(() =>
@@ -14,9 +15,17 @@ export const useRoomsStore = defineStore('rooms', () => {
   const byId = (id: string) => rooms.value.find((r) => r.id === id)
 
   async function load() {
+    if (loading.value) return
     loading.value = true
-    try { rooms.value = await api.listRooms() } finally { loading.value = false }
+    error.value = ''
+    try {
+      rooms.value = await api.listRooms()
+    } catch {
+      error.value = 'Could not load rooms.'
+    } finally {
+      loading.value = false
+    }
   }
 
-  return { rooms, loading, filterRoomId, visibleRooms, byId, load }
+  return { rooms, loading, error, filterRoomId, visibleRooms, byId, load }
 })

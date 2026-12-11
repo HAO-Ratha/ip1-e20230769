@@ -35,6 +35,10 @@ export const nowMinutes = (): number => {
 /** 30-minute start options between 08:00 and 17:30 */
 export const START_OPTIONS: string[] = Array.from({ length: 20 }, (_, i) => toHHmm(DAY_START + i * 30))
 export const DURATION_OPTIONS = [30, 60, 90, 120, 180]
+export const END_OPTIONS = [
+  ...START_OPTIONS,
+  ...Array.from({ length: Math.max(...DURATION_OPTIONS) / 30 }, (_, i) => toHHmm(DAY_END + i * 30)),
+]
 export const CAPACITY_OPTIONS = [2, 4, 6, 8, 10, 12, 16, 20, 30]
 
 export const durationLabel = (min: number): string =>

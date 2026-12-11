@@ -6,6 +6,7 @@ dist/
 
 /docs/*
 !/docs/PROPOSAL.md
+!/docs/REVIEW.md
 !/docs/SPEC.md
 !/docs/wireframes/
 /.agents

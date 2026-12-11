@@ -15,11 +15,16 @@ const next = { ...booking, id: 'next', organizerId: 'u-bob', start: '10:45', end
 test('booking time rejects the SRS invalid ranges and accepts exactly two hours', () => {
   assert.doesNotThrow(() => validateBookingTime(booking, at('09:00')))
   assert.throws(() => validateBookingTime({ ...booking, end: '12:01' }, at('09:00')),
-    { statusCode: 400, message: 'Booking cannot be longer than 2 hours' })
+    { statusCode: 400, message: 'Booking cannot be longer than 2 hours', field: 'end' })
   assert.throws(() => validateBookingTime({ ...booking, end: '09:59' }, at('09:00')),
-    { statusCode: 400, message: 'End time must be after start time' })
+    { statusCode: 400, message: 'End time must be after start time', field: 'end' })
   assert.throws(() => validateBookingTime(booking, at('10:00')),
-    { statusCode: 400, message: 'Start time must be in the future' })
+    { statusCode: 400, message: 'Start time must be in the future', field: 'start' })
+})
+
+test('an end time equal to the start time identifies the end field', () => {
+  assert.throws(() => validateBookingTime({ ...booking, end: booking.start }, at('09:00')),
+    { statusCode: 400, message: 'End time must be after start time', field: 'end' })
 })
 
 test('confirmed and issued bookings block overlaps, while adjacent bookings are permitted', () => {

@@ -5,13 +5,26 @@ import { useRouter } from 'vue-router'
 import { CalendarDays, Clock, MapPin, Users } from 'lucide-vue-next'
 import BookingStepper from '@/components/BookingStepper.vue'
 import DayBar from '@/components/DayBar.vue'
+import LoadFeedback from '@/components/LoadFeedback.vue'
 import { useBookingFlowStore } from '@/stores/bookingFlow'
 import { useBookingsStore } from '@/stores/bookings'
-import { CAPACITY_OPTIONS, DURATION_OPTIONS, START_OPTIONS, durationLabel, formatDate, todayISO } from '@/utils/time'
+import { useRoomsStore } from '@/stores/rooms'
+import { CAPACITY_OPTIONS, END_OPTIONS, START_OPTIONS, durationLabel, formatDate } from '@/utils/time'
 
 const flow = useBookingFlowStore()
 const bookings = useBookingsStore()
+const rooms = useRoomsStore()
 const router = useRouter()
+const loading = computed(() => rooms.loading || bookings.loading)
+const loadError = computed(() => rooms.error || bookings.error)
+const startTime = computed({
+  get: () => flow.criteria.start,
+  set: (time: string) => {
+    const end = flow.end
+    flow.criteria.start = time
+    flow.end = end
+  },
+})
 const busyFor = (roomId: string) => bookings.forRoomOnDate(roomId, flow.criteria.date)
 const want = computed(() => ({ start: flow.criteria.start, end: flow.end }))
 const titleValid = computed(() => flow.title.trim().length >= 3)
@@ -19,6 +32,11 @@ const summary = computed(() => `${formatDate(flow.criteria.date)}, ${flow.criter
 
 onMounted(() => { if (flow.step === 6) flow.reset() })
 function another() { flow.reset() }
+
+function retry() {
+  if (rooms.error) void rooms.load()
+  if (bookings.error) void bookings.load()
+}
 </script>
 
 <template>
@@ -28,15 +46,30 @@ function another() { flow.reset() }
     <div class="gap" />
     <BookingStepper :current="flow.step" />
 
-    <p v-if="flow.error" class="alert" role="alert">{{ flow.error }}</p>
+    <p v-if="flow.error && !flow.errorField" class="alert" role="alert">{{ flow.error }}</p>
+
+    <LoadFeedback v-if="loading || loadError" :loading="loading" :error="loadError"
+      label="Loading room availability…" @retry="retry" />
 
     <!-- 02 Search rooms -->
-    <form v-if="flow.step === 2" class="card pane grid4" @submit.prevent="flow.search()">
-      <label class="field"><span>Date</span><input v-model="flow.criteria.date" class="control" type="date" :min="todayISO()" required /></label>
-      <label class="field"><span>Start</span>
-        <select v-model="flow.criteria.start" class="control"><option v-for="t in START_OPTIONS" :key="t" :value="t">{{ t }}</option></select></label>
-      <label class="field"><span>Length</span>
-        <select v-model.number="flow.criteria.durationMin" class="control"><option v-for="d in DURATION_OPTIONS" :key="d" :value="d">{{ durationLabel(d) }}</option></select></label>
+    <form v-else-if="flow.step === 2" class="card pane grid4" @submit.prevent="flow.search()">
+      <label class="field"><span>Date</span><input v-model="flow.criteria.date" class="control" type="date" required /></label>
+      <div class="field">
+        <label for="booking-start">Start</label>
+        <select id="booking-start" v-model="startTime" class="control" :aria-invalid="flow.errorField === 'start'"
+          :aria-describedby="flow.errorField === 'start' ? 'booking-start-error' : undefined">
+          <option v-for="t in START_OPTIONS" :key="t" :value="t">{{ t }}</option>
+        </select>
+        <span v-if="flow.errorField === 'start'" id="booking-start-error" class="field-error" role="alert">{{ flow.error }}</span>
+      </div>
+      <div class="field">
+        <label for="booking-end">End</label>
+        <select id="booking-end" v-model="flow.end" class="control" :aria-invalid="flow.errorField === 'end'"
+          :aria-describedby="flow.errorField === 'end' ? 'booking-end-error' : undefined">
+          <option v-for="t in END_OPTIONS" :key="t" :value="t">{{ t }}</option>
+        </select>
+        <span v-if="flow.errorField === 'end'" id="booking-end-error" class="field-error" role="alert">{{ flow.error }}</span>
+      </div>
       <label class="field"><span>Seats needed (≥)</span>
         <select v-model.number="flow.criteria.capacity" class="control"><option v-for="c in CAPACITY_OPTIONS" :key="c" :value="c">{{ c }}</option></select></label>
       <button class="btn btn-primary" type="submit">Find available rooms</button>
@@ -48,29 +81,29 @@ function another() { flow.reset() }
         <p><CalendarDays :size="16" /> {{ summary }}</p>
         <button class="btn btn-sm" type="button" @click="flow.goTo(2)">Change search</button>
       </div>
+      <p v-if="!flow.hasAvailableRooms" class="card empty">
+        <strong>No room is free for {{ flow.criteria.capacity }}+ people at {{ flow.criteria.start }} – {{ flow.end }}</strong>
+        Try a different time, a shorter meeting, or fewer seats.
+      </p>
       <ul v-if="flow.results.length" class="results">
-        <li v-for="room in flow.results" :key="room.id" class="card">
+        <li v-for="{ room, available } in flow.results" :key="room.id" class="card">
           <RoomPhoto :room-id="room.id" />
           <div class="info">
             <strong>{{ room.name }}</strong>
             <p class="muted"><Users :size="14" /> {{ room.capacity }} seats · <MapPin :size="14" /> {{ room.floor }} · {{ room.amenities.join(', ') }}</p>
           </div>
           <div class="bar"><DayBar :busy="busyFor(room.id)" :want="want" /></div>
-          <button class="btn btn-primary btn-sm" type="button" @click="flow.selectRoom(room.id)">Select room</button>
+          <button v-if="available" class="btn btn-primary btn-sm" type="button" @click="flow.selectRoom(room.id)">Select room</button>
+          <span v-else class="badge badge-pending">Not available</span>
         </li>
       </ul>
-      <div v-else class="card empty">
-        <strong>No room is free for {{ flow.criteria.capacity }}+ people at {{ flow.criteria.start }} – {{ flow.end }}</strong>
-        Try a different time, a shorter meeting, or fewer seats.
-        <div class="gap" /><button class="btn" type="button" @click="flow.goTo(2)">Change search</button>
-      </div>
     </section>
 
     <!-- 04 Enter title -->
     <form v-else-if="flow.step === 4" class="card pane stack" @submit.prevent="flow.goTo(5)">
       <p class="muted"><strong>{{ flow.selectedRoom?.name }}</strong> · {{ summary }}</p>
       <label class="field"><span>Meeting title</span>
-        <input v-model="flow.title" class="control" maxlength="80" placeholder="e.g. Sprint planning" required autofocus /></label>
+        <input v-model="flow.title" class="control" minlength="3" maxlength="80" placeholder="e.g. Sprint planning" required autofocus /></label>
       <div class="actions">
         <button class="btn" type="button" @click="flow.goTo(3)">Back</button>
         <button class="btn btn-primary" type="submit" :disabled="!titleValid">Review booking</button>
@@ -108,6 +141,7 @@ function another() { flow.reset() }
 .gap { height: 20px; }
 .pane { padding: 20px; margin-bottom: 16px; }
 .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
+.field-error { color: var(--red-600); font-size: 13px; }
 .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .between p, .muted, .done p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .stack { display: grid; gap: 16px; max-width: 640px; }
@@ -117,9 +151,10 @@ function another() { flow.reset() }
 .info p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 4px; }
 .review { display: grid; grid-template-columns: 90px 1fr; gap: 10px 16px; margin: 0; }
 .review dt { color: var(--muted); } .review dd { margin: 0; font-weight: 600; }
+.results .badge { justify-self: start; }
 .done { background: var(--teal-50); border-color: var(--teal-600); }
 .done h2 { font-size: 22px; color: var(--teal-600); }
-@media (max-width: 800px) { .results li { grid-template-columns: 58px 1fr; } .bar, .results li > .btn { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .results li { grid-template-columns: 58px 1fr; } .bar, .results li > .btn, .results .badge { grid-column: 1 / -1; } }
 @media (max-width: 600px) {
   .pane { padding: 14px; }
   .grid4 { grid-template-columns: minmax(0, 1fr); }

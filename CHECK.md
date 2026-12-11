@@ -24,6 +24,18 @@ Check 1 uses the existing typed frontend fixtures. Browser checks cover the demo
 - [x] Record the M0 explain-back about removing manual booking approval in `MILESTONES.md`.
 - [ ] Compare the proposal against the official Appendix A template when available. The supplied M0 checklist guided the draft.
 
+## Check 2 — M1 frontend prototype
+
+- [x] Check the four desktop and mobile wireframes in `docs/SPEC.md`.
+- [x] Run ESLint, the strict TypeScript/Vite production build, and the mock booking unit tests.
+- [x] Verify `/rooms`, `/rooms/:id`, `/bookings`, and the 404 page in Chrome. The router provides separate booking, demo sign-in, dashboard, admin, and report routes.
+- [x] Read room and booking fixtures through the local JSON mock. Verify loading, empty, error, and retry states.
+- [x] Verify `v-model` date and time inputs and field-level SRS time messages. Create and cancel a booking without reloading.
+- [x] Verify mock administrator key issue and return and immediate availability after return.
+- [x] Document the component review in `docs/REVIEW.md` and the M1 state explain-back in `MILESTONES.md`.
+
+Explain-back files are `src/router/index.ts`, `src/stores/bookings.ts`, and `src/views/BookRoomView.vue`.
+
 ## Check 3 — frontend work
 
 - [x] User directed work to advance past Check 2. The production build was verified locally. The Check 2 review document, dedicated room-detail route, and 404 page were not present in the inspected worktree.

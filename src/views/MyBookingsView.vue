@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import LoadFeedback from '@/components/LoadFeedback.vue'
 import { bookingLabels, canCancel } from '@/services/bookingRules'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
@@ -29,9 +30,11 @@ async function cancel(id: string) {
   <div class="page">
     <h1 class="page-title">My Bookings</h1>
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
-    <div class="card list">
-      <p v-if="bookings.loading" class="empty" role="status">Loading bookings…</p>
-      <table v-else-if="bookings.mine.length" role="table" aria-label="My bookings">
+    <LoadFeedback v-if="bookings.loading || rooms.loading || bookings.error || rooms.error"
+      :loading="bookings.loading || rooms.loading" :error="bookings.error || rooms.error" label="Loading bookings…"
+      @retry="bookings.load(); rooms.load()" />
+    <div v-else class="card list">
+      <table v-if="bookings.mine.length" role="table" aria-label="My bookings">
         <thead role="rowgroup"><tr role="row"><th role="columnheader">Title</th><th role="columnheader">Room</th><th role="columnheader">When</th><th role="columnheader">Status</th><th role="columnheader">Actions</th></tr></thead>
         <tbody role="rowgroup">
           <tr v-for="b in bookings.mine" :key="b.id" role="row">

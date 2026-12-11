@@ -3,6 +3,7 @@
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
+npm run lint       # ESLint for Vue, TypeScript, and tests
 npm run build      # type-check + production build
 node --test tests/booking-rules.test.mjs  # Node 22.18+
 ```
@@ -13,12 +14,16 @@ After starting Vite, open `/login` and sign in as the suggested campus user, Pis
 
 See the [MVP specification](docs/SPEC.md) and [Check 1 wireframes](docs/wireframes/README.md).
 
+## Check 2 prototype
+
+Open **Rooms** and select a room name to see its details. The booking form accepts a date, start and end times, and minimum capacity. Confirm a booking and select **View my bookings** to see it immediately. In the administrator demo, **Bookings & Keys** lets you issue keys within the handover window and return issued keys. See the [frontend review](docs/REVIEW.md).
+
 ## Structure
 ```
 src/
   types/            Room, Booking, User, SearchCriteria
   utils/time.ts     time math + option lists (08:00–18:00 working day)
-  services/        in-memory API and booking rules
+  services/        local JSON mock API and booking rules
   stores/
     auth.ts         step 01 Sign in (demo, localStorage)
     rooms.ts        rooms list + schedule filter
@@ -27,7 +32,8 @@ src/
   router/           route guard redirects to /login
   components/       AppHeader, AppSidebar, StatCards, RoomSchedule (timeline),
                     BookPanel, UpcomingBookings, BookingStepper, DayBar, DateNavigator
-  views/            Dashboard, BookRoom, Rooms, MyBookings, AdminBookings, Reports, Login
+  views/            Dashboard, BookRoom, Rooms, RoomDetail, MyBookings, AdminBookings, Reports, Login, NotFound
+public/mock/       room and booking fixtures
 ```
 
 ## Behaviour worth knowing
