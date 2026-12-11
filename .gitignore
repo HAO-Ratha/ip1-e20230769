@@ -5,6 +5,7 @@ dist/
 !.env.example
 
 /docs/*
+!/docs/PROPOSAL.md
 !/docs/SPEC.md
 !/docs/wireframes/
 /.agents

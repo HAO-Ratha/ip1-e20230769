@@ -6,7 +6,7 @@
 - [x] Provide four wireframes in `docs/wireframes/` and verify the four corresponding Vue demo screens.
 - [x] Install dependencies from the lockfile and start Vite in a fresh clone of a disposable project snapshot. Verify Login, Rooms, Book a Room, and My Bookings in Chrome at 360 px and 1440 px.
 - [x] Keep the first entries and add current evidence in `AI_LOG.md` and `DECISIONS.md`.
-- [x] Verify that Git includes `docs/SPEC.md` and `docs/wireframes/` and ignores the other contents of `docs/`.
+- [x] Verify Git includes `docs/SPEC.md`, `docs/wireframes/`, and `docs/PROPOSAL.md`.
 - [x] The user selected `HAO-Ratha/ip1-e20230769` as the course repository and requested publication of Check 1 on the configured development branch.
 - [ ] Confirm teacher access and course acceptance of the public repository. The user authorized the public push.
 - [ ] Repeat the fresh-clone check from the published course branch and review the checkpoint with the supervisor.
@@ -14,6 +14,14 @@
 - [x] Show four desktop and mobile screenshots inline at the top of the SPEC. Verify all four image paths.
 
 Check 1 uses the existing typed frontend fixtures. Browser checks cover the demo and its navigation. MVP acceptance remains tracked separately in `docs/TRACEABILITY.csv`. See `AI_LOG.md` for commands and results. Explain-back files are `docs/SPEC.md`, `src/router/index.ts`, and `src/views/BookRoomView.vue`.
+
+### M0 proposal
+
+- [x] Add `docs/PROPOSAL.md` with the two-sentence problem, target users, two roles, and must-have and nice-to-have scope.
+- [x] Include the ten SRS stories, acceptance criteria for US-01 through US-03, and the User, Room, and Booking entities with attributes and relationships.
+- [x] Name search, filtering, and pagination as the chosen stretch feature, following SRS v1.1 §5.4.
+- [x] Record the M0 explain-back about removing manual booking approval in `MILESTONES.md`.
+- [ ] Compare the proposal against the official Appendix A template when available. The supplied M0 checklist guided the draft.
 
 ## Check 3 — frontend work
 

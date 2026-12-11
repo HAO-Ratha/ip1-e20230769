@@ -101,3 +101,11 @@ On 2026-12-11, the user requested that the SPEC show the four screenshots suppli
 | `node --input-type=module` and `git diff --check` | Verified all four embedded paths, matching image bytes, the section anchor, and all ten story headings. The whitespace check passed. |
 
 The user clarified that the screenshots should be visible directly in the SPEC. Moved the four inline images before Roles in both local copies. `node --input-type=module` verified the four image paths and ten story headings in each copy. `git diff --check` passed in both repositories.
+
+### M0 proposal checklist audit
+
+Reviewed the user's seven criteria against the local `docs/Mile-stone.md`, `docs/SRS.txt`, `docs/MASTER_PLAN.md`, and the course copy of `docs/SPEC.md`. `rg`, `Get-Content`, and `git ls-tree -r --name-only origin/main` confirmed ten documented stories, two roles, and the absence of `PROPOSAL.md` and `MILESTONES.md` in the inspected course tree. The workspace search did not find the Appendix A template. SRS §§3, 5.4, and 8 contain scope, the advanced feature, and entity evidence. The earlier frontend log records the removal of manual booking approval. This audit evaluated documentation criteria.
+
+### M0 proposal preparation
+
+Drafted `docs/PROPOSAL.md` from the user-supplied M0 checklist, the SRS, and the existing SPEC. Added the explain-back in `MILESTONES.md` and the Git exception for the proposal. PowerShell checks using `Get-Content`, `Compare-Object`, and `git ls-files --others --exclude-standard` verified two problem sentences, ten matching story IDs, three acceptance sections, three entities, the scope and stretch sections, and Git visibility for both files. `git diff --check` passed. `git fetch --tags origin` and `git rev-list --left-right --count` confirmed both course branches matched the starting commit for this documentation update. Appendix A formatting remains unverified.
