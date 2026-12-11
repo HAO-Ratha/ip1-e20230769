@@ -73,6 +73,50 @@ See the [full acceptance criteria and access rules](SPEC.md).
 | Room | `id`, name, location, capacity, facilities, active flag | One room can receive many bookings over time. |
 | Booking | `id`, `user_id`, `room_id`, title, start time, end time, status, key issue time, key return time | Each booking belongs to exactly one user and one room. |
 
+### Entity relationship diagram
+
+```mermaid
+erDiagram
+    USER ||..o{ BOOKING : creates
+    ROOM ||..o{ BOOKING : receives
+
+    USER {
+        string id PK
+        string name
+        string email UK
+        string password_hash
+        string role
+        datetime created_at
+    }
+
+    ROOM {
+        string id PK
+        string room_name
+        string location
+        int capacity
+        string[] facilities
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    BOOKING {
+        string id PK
+        string user_id FK
+        string room_id FK
+        string title
+        datetime start_time
+        datetime end_time
+        string status
+        datetime key_issued_at "Optional until key issue"
+        datetime returned_at "Optional until key return"
+        datetime created_at
+        datetime updated_at
+    }
+```
+
+A user or room can have zero or more bookings. Each booking references exactly one user and one room through `user_id` and `room_id`.
+
 ## Chosen stretch feature
 
 **Search, filtering, and pagination across room and booking lists.** Room lists support name or location search and a minimum capacity filter. Personal bookings can be filtered by status. Administrators can filter bookings by room, date, status, or overdue key. Lists are paginated, and the frontend stores filters and page numbers in the URL. This is the advanced feature defined in SRS v1.1 §5.4 and is part of the planned MVP delivery.

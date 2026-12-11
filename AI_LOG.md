@@ -109,3 +109,7 @@ Reviewed the user's seven criteria against the local `docs/Mile-stone.md`, `docs
 ### M0 proposal preparation
 
 Drafted `docs/PROPOSAL.md` from the user-supplied M0 checklist, the SRS, and the existing SPEC. Added the explain-back in `MILESTONES.md` and the Git exception for the proposal. PowerShell checks using `Get-Content`, `Compare-Object`, and `git ls-files --others --exclude-standard` verified two problem sentences, ten matching story IDs, three acceptance sections, three entities, the scope and stretch sections, and Git visibility for both files. `git diff --check` passed. `git fetch --tags origin` and `git rev-list --left-right --count` confirmed both course branches matched the starting commit for this documentation update. Appendix A formatting remains unverified.
+
+### Proposal ER diagram
+
+Added the SRS §8 data model to `docs/PROPOSAL.md` as an inline Mermaid diagram. Extracted the fenced block using `Get-Content` and rendered it in a temporary headless Chrome session using Mermaid. The generated SVG included User, Room, Booking, both foreign keys, and both relationship labels. `git fetch origin` and `git rev-list --left-right --count` confirmed the two remote branches matched the starting commit. `git diff --check` passed.

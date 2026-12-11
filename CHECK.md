@@ -19,6 +19,7 @@ Check 1 uses the existing typed frontend fixtures. Browser checks cover the demo
 
 - [x] Add `docs/PROPOSAL.md` with the two-sentence problem, target users, two roles, and must-have and nice-to-have scope.
 - [x] Include the ten SRS stories, acceptance criteria for US-01 through US-03, and the User, Room, and Booking entities with attributes and relationships.
+- [x] Render the proposal ER diagram and verify the three entities, both foreign keys, and the relationship labels.
 - [x] Name search, filtering, and pagination as the chosen stretch feature, following SRS v1.1 §5.4.
 - [x] Record the M0 explain-back about removing manual booking approval in `MILESTONES.md`.
 - [ ] Compare the proposal against the official Appendix A template when available. The supplied M0 checklist guided the draft.

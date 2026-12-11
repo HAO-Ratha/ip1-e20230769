@@ -17,3 +17,4 @@
 - **SPEC wireframes** — Embed the four supplied screenshots before Roles in `docs/SPEC.md`. Store the published copies in `resource/Web-page/` with the `.png` extension that matches their file format.
 - **Proposal audit** — The supplied checklist is labeled M0 Proposal in the course milestone document. Evaluate it as a separate rubric alongside SRS §14 Check 1. Retain SRS requirements while proposal scope categories and the stretch feature are documented.
 - **M0 proposal** — Use the course checklist to structure `docs/PROPOSAL.md`, with a separate explain-back in `MILESTONES.md`. Use the SRS advanced feature as the named stretch feature and keep recurring reservations and notifications in future scope. The user authorized publication to `main` as M0.
+- **Proposal data model** — Use an inline Mermaid ER diagram for the three SRS entities. Every booking references a user and a room. Each of those records can have zero or more bookings.
