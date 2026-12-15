@@ -60,3 +60,16 @@ The timeline retains its own horizontal scrolling. For the phone layout changes,
 - [x] Review the proposed `src/frontend`, `src/backend`, and `src/db` layout against the current Vue app and SRS v1.1.
 - [x] Verify the existing Vue type check and six mock booking tests.
 - [ ] Review the proposed path changes with the supervisor before reorganizing the source. SRS §§9, 11.3, 12.3, and 14 name paths that the proposal would relocate.
+
+## Check 3 / M2 backend API
+
+- [x] Document endpoints, success and error payloads, fixtures and examples in `docs/API.md` and `backend/requests.http`.
+- [x] Document User, Room and Booking, their foreign keys and the one-to-many design in `docs/ERD.md` and `MILESTONES.md`.
+- [x] Implement NestJS 11 rooms, bookings and users modules and validated CRUD. Room and user DELETE deactivate records, and booking DELETE cancels while retaining history.
+- [x] Verify the HTTP status codes and the global whitelisted DTO validation with uniform error JSON.
+- [x] Test overlap, adjacent slots, key issue window, early return and overdue rules in memory and on PostgreSQL using a fixed clock.
+- [x] Start Docker PostgreSQL, apply the migration to development and test databases, and verify the development seed has 3 users, 3 rooms and 4 bookings.
+- [x] Verify two PostgreSQL API instances reject simultaneous overlap, the database independently rejects a conflicting insert, and a booking survives API restart.
+- [ ] Compare the API document with the standalone Appendix B template when it is available. The current document uses SRS v1.1 §10.
+
+Final backend evidence is 13 passing HTTP tests and a successful TypeScript build. To explain the implementation, use `backend/src/bookings/booking-rules.ts`, `backend/src/bookings/bookings.service.ts`, and `backend/prisma/schema.prisma`.

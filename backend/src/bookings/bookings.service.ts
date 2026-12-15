@@ -1,0 +1,138 @@
+import { randomUUID } from 'node:crypto';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { requireActor } from '../common/actor.js';
+import { Clock } from '../common/clock.js';
+import { paginate } from '../common/query.dto.js';
+import { Store } from '../data/store.js';
+import type { Tables } from '../data/store.js';
+import type { Booking } from '../generated/prisma/client.js';
+import type { CreateBookingDto, ListAdminBookingsQuery, ListBookingsQuery, UpdateBookingDto } from './booking.dto.js';
+import { canIssueKey, isOverdue, overlaps, validateTime } from './booking-rules.js';
+
+type BookingAction = 'cancel' | 'issue-key' | 'return-key';
+
+@Injectable()
+export class BookingsService {
+  constructor(private readonly store: Store, private readonly clock: Clock) {}
+
+  async listMine(actor: string | undefined, query: ListBookingsQuery) {
+    const user = await requireActor(this.store.tables, actor);
+    const rows = (await this.store.tables.bookings.list()).filter(booking =>
+      booking.userId === user.id && (!query.status || booking.status === query.status),
+    );
+    return this.listResponse(rows, query, this.clock.now());
+  }
+
+  async listForAdmin(actor: string | undefined, query: ListAdminBookingsQuery) {
+    await requireActor(this.store.tables, actor, true);
+    const now = this.clock.now();
+    // The calendar filter uses the campus date (UTC+07:00).
+    const dateStart = query.date ? new Date(`${query.date}T00:00:00+07:00`).getTime() : undefined;
+    const rows = (await this.store.tables.bookings.list()).filter(booking =>
+      (!query.status || booking.status === query.status) &&
+      (!query.roomId || booking.roomId === query.roomId) &&
+      (dateStart === undefined || (booking.startTime.getTime() >= dateStart && booking.startTime.getTime() < dateStart + 86_400_000)) &&
+      (query.overdue === undefined || isOverdue(booking, now) === (query.overdue === 'true')),
+    );
+    return this.listResponse(rows, query, now);
+  }
+
+  async get(actorId: string | undefined, id: string) {
+    const actor = await requireActor(this.store.tables, actorId);
+    const booking = await this.find(this.store.tables, id);
+    if (actor.role !== 'ADMIN' && booking.userId !== actor.id) throw new NotFoundException('Booking not found');
+    return { ...booking, overdue: isOverdue(booking, this.clock.now()) };
+  }
+
+  create(actor: string | undefined, dto: CreateBookingDto) {
+    return this.store.write(async tables => {
+      const user = await requireActor(tables, actor);
+      const now = this.clock.now();
+      const startTime = new Date(dto.startTime);
+      const endTime = new Date(dto.endTime);
+      const bookings = await tables.bookings.list();
+      if (bookings.some(booking => booking.userId === user.id && isOverdue(booking, now))) {
+        throw new ConflictException('Return the key of your previous booking first');
+      }
+      await this.checkSlot(tables, bookings, dto.roomId, startTime, endTime, now);
+      const booking = await tables.bookings.create({
+        id: randomUUID(), userId: user.id, roomId: dto.roomId, title: dto.title,
+        startTime, endTime, status: 'CONFIRMED', keyIssuedAt: null, returnedAt: null,
+        createdAt: now, updatedAt: now,
+      });
+      return { ...booking, overdue: false };
+    });
+  }
+
+  update(actor: string | undefined, id: string, dto: UpdateBookingDto) {
+    return this.store.write(async tables => {
+      const user = await requireActor(tables, actor);
+      const booking = await this.find(tables, id);
+      if (booking.userId !== user.id) throw new NotFoundException('Booking not found');
+      const now = this.clock.now();
+      if (booking.status !== 'CONFIRMED' || booking.startTime <= now) {
+        throw new BadRequestException('Only upcoming confirmed bookings can be edited');
+      }
+      const startTime = dto.startTime === undefined ? booking.startTime : new Date(dto.startTime);
+      const endTime = dto.endTime === undefined ? booking.endTime : new Date(dto.endTime);
+      const bookings = (await tables.bookings.list()).filter(other => other.id !== id);
+      await this.checkSlot(tables, bookings, booking.roomId, startTime, endTime, now);
+      const updated = await tables.bookings.update({
+        ...booking, title: dto.title ?? booking.title, startTime, endTime, updatedAt: now,
+      });
+      return { ...updated, overdue: false };
+    });
+  }
+
+  change(actorId: string | undefined, id: string, action: BookingAction) {
+    return this.store.write(async tables => {
+      const actor = await requireActor(tables, actorId, action !== 'cancel');
+      const booking = await this.find(tables, id);
+      const now = this.clock.now();
+      const updated = { ...booking, updatedAt: now };
+      switch (action) {
+        case 'cancel':
+          if (actor.role !== 'ADMIN' && booking.userId !== actor.id) throw new NotFoundException('Booking not found');
+          if (booking.status !== 'CONFIRMED' || (actor.role !== 'ADMIN' && booking.startTime <= now)) {
+            throw new BadRequestException('This booking cannot be cancelled');
+          }
+          updated.status = 'CANCELLED';
+          break;
+        case 'issue-key':
+          if (!canIssueKey(booking, now)) throw new BadRequestException('The key can only be issued within the handover window');
+          updated.status = 'KEY_ISSUED';
+          updated.keyIssuedAt = now;
+          break;
+        case 'return-key':
+          if (booking.status !== 'KEY_ISSUED') throw new BadRequestException('The key has not been issued');
+          updated.status = 'COMPLETED';
+          updated.returnedAt = now;
+          break;
+      }
+
+      const saved = await tables.bookings.update(updated);
+      return { ...saved, overdue: isOverdue(saved, now) };
+    });
+  }
+
+  private async checkSlot(tables: Tables, bookings: Booking[], roomId: string, start: Date, end: Date, now: Date) {
+    const room = await tables.rooms.get(roomId);
+    if (!room) throw new NotFoundException('Room not found');
+    if (!room.isActive) throw new BadRequestException('Room is inactive');
+    validateTime(start, end, now);
+    if (bookings.some(booking => overlaps(booking, roomId, start, end))) {
+      throw new ConflictException('Room is already booked for this time');
+    }
+  }
+
+  private async find(tables: Tables, id: string) {
+    const booking = await tables.bookings.get(id);
+    if (!booking) throw new NotFoundException('Booking not found');
+    return booking;
+  }
+
+  private listResponse(bookings: Booking[], query: ListBookingsQuery, now: Date) {
+    const ordered = bookings.sort((a, b) => b.startTime.getTime() - a.startTime.getTime() || a.id.localeCompare(b.id));
+    return paginate(ordered.map(booking => ({ ...booking, overdue: isOverdue(booking, now) })), query);
+  }
+}

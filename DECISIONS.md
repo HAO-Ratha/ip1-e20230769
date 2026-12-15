@@ -20,3 +20,11 @@
 - **Proposal data model** — Use an inline Mermaid ER diagram for the three SRS entities. Every booking references a user and a room. Each of those records can have zero or more bookings.
 - **Check 2 frontend** — Use one local JSON fixture request for rooms and bookings, and keep successful changes in the shared mock service and Pinia state for the browser session. Show load failures with retry controls on the booking and room screens.
 - **Check 2 booking and navigation** — Let users select both start and end times and show the SRS messages on the relevant field. Show occupied results as unavailable, provide a room detail route by ID, and use a dedicated 404 view.
+
+## 2026-12-15 · M2 / Check 3 backend
+
+- Run one NestJS API in memory by default and offer PostgreSQL as a storage mode to cover the supplied M2 checklist.
+- Keep the reservation's required user and room foreign keys and preserve history when profiles or rooms are deactivated or bookings are cancelled.
+- Serialize demo writes in memory and use a PostgreSQL transaction-scoped advisory lock plus a database exclusion constraint in persistent mode. Adjacent bookings are valid because their time ranges are half-open.
+- Use the explicit BR-11 list of edit rules. For BR-14, an overdue key blocks new bookings by its holder. The room remains governed by scheduled overlap until the physical-access policy is confirmed.
+- Use a fixture identity header on a loopback server while JWT and password authentication await Check 5.

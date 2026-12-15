@@ -1,0 +1,130 @@
+@base = http://127.0.0.1:3000
+@admin = admin
+@user = pisey
+@start = 2032-05-05T03:00:00Z
+@end = 2032-05-05T04:00:00Z
+@handoverBooking = replace-with-an-upcoming-confirmed-booking-id
+
+### List active rooms
+GET {{base}}/rooms
+X-Demo-User: {{user}}
+
+### Create a room
+# @name newRoom
+POST {{base}}/rooms
+X-Demo-User: {{admin}}
+Content-Type: application/json
+
+{
+  "name": "Study Room",
+  "location": "Building A",
+  "capacity": 8,
+  "facilities": ["Whiteboard"]
+}
+
+### Update the room
+PATCH {{base}}/rooms/{{newRoom.response.body.$.id}}
+X-Demo-User: {{admin}}
+Content-Type: application/json
+
+{ "capacity": 10 }
+
+### Check availability
+GET {{base}}/rooms/{{newRoom.response.body.$.id}}/availability?startTime={{start}}&endTime={{end}}
+X-Demo-User: {{user}}
+
+### Book a room
+# @name booking
+POST {{base}}/bookings
+X-Demo-User: {{user}}
+Content-Type: application/json
+
+{
+  "roomId": "{{newRoom.response.body.$.id}}",
+  "title": "Project meeting",
+  "startTime": "{{start}}",
+  "endTime": "{{end}}"
+}
+
+### Repeat the booking for 409 before cancelling
+POST {{base}}/bookings
+X-Demo-User: {{user}}
+Content-Type: application/json
+
+{
+  "roomId": "{{newRoom.response.body.$.id}}",
+  "title": "Conflicting meeting",
+  "startTime": "{{start}}",
+  "endTime": "{{end}}"
+}
+
+### My bookings
+GET {{base}}/bookings/me
+X-Demo-User: {{user}}
+
+### Edit booking title
+PATCH {{base}}/bookings/{{booking.response.body.$.id}}
+X-Demo-User: {{user}}
+Content-Type: application/json
+
+{ "title": "Updated project meeting" }
+
+### Cancel the booking and preserve the record
+DELETE {{base}}/bookings/{{booking.response.body.$.id}}
+X-Demo-User: {{user}}
+
+### Deactivate the room
+DELETE {{base}}/rooms/{{newRoom.response.body.$.id}}
+X-Demo-User: {{admin}}
+
+### List overdue keys
+GET {{base}}/admin/bookings?overdue=true
+X-Demo-User: {{admin}}
+
+### Release the seeded overdue key
+PATCH {{base}}/bookings/demo-overdue/return-key
+X-Demo-User: {{admin}}
+
+### Issue a key within 15 minutes before the confirmed booking starts, or during the booking
+PATCH {{base}}/bookings/{{handoverBooking}}/issue-key
+X-Demo-User: {{admin}}
+
+### Response 400 for an unexpected field
+POST {{base}}/rooms
+X-Demo-User: {{admin}}
+Content-Type: application/json
+
+{
+  "name": "Bad payload",
+  "location": "Building A",
+  "capacity": 4,
+  "facilities": [],
+  "unknown": true
+}
+
+### Response 404
+GET {{base}}/rooms/missing
+X-Demo-User: {{user}}
+
+### Create a user
+# @name newUser
+POST {{base}}/users
+X-Demo-User: {{admin}}
+Content-Type: application/json
+
+{ "name": "New user", "email": "new-user@example.test" }
+
+### Read user
+GET {{base}}/users/{{newUser.response.body.$.id}}
+X-Demo-User: {{admin}}
+
+### Update user
+PATCH {{base}}/users/{{newUser.response.body.$.id}}
+X-Demo-User: {{admin}}
+Content-Type: application/json
+
+{ "name": "Updated user" }
+
+### Deactivate user
+DELETE {{base}}/users/{{newUser.response.body.$.id}}
+X-Demo-User: {{admin}}

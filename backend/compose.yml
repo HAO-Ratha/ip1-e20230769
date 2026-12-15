@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking
+      POSTGRES_DB: campus_booking
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - booking-data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking -d campus_booking"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  booking-data:

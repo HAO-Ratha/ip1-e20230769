@@ -126,3 +126,12 @@ Added the room detail and 404 routes, ESLint, the local JSON mock fixtures, and 
 | `npm.cmd run dev -- --host 127.0.0.1 --port 5183 --strictPort` and a temporary Playwright/Chrome smoke | Verified routes, loading, fixture failure and retry, empty states, time validation, unavailable rooms, no-reload booking and cancellation, the admin guard, and key issue and return at 360 px and 1440 px. The test fixed the browser clock for reproducible slots. |
 
 The checkpoint uses SRS Check 2 for the frontend scope and includes the M1 lint and explain-back requirements. The tests above cover the local mock.
+
+## 2026-12-15 · M2 / Check 3 backend
+
+- Asked to implement the M2 backend and Check 3 items, explain an entity relation, and tag Check 3. Kept the course project's NestJS 11 and SRS paths and preserved existing frontend edits.
+- Implemented memory and PostgreSQL behind the same API, validated CRUD for three resources, documented the contract and ERD, and wrote fixed-clock Supertest cases.
+- Ran `npm.cmd install`, `npm.cmd run generate`, and `npm.cmd run build` in `backend/`. Dependencies installed, Prisma Client generated, and TypeScript built successfully.
+- Ran `docker compose up -d --wait` after starting Docker Desktop. Ran `npm.cmd run db:deploy` against `campus_booking` and `campus_booking_test`, then seeded the development database with `npm.cmd run db:seed`. A SQL count check verified 3 users, 3 rooms, and 4 bookings.
+- The first HTTP run counted demo history in an assertion about new bookings. Scoped the assertion to confirmed bookings and reran it. Final `npm.cmd test` with `TEST_DATABASE_URL` passed 13 tests and compiled the backend. Six tests used in-memory data and seven used the dedicated PostgreSQL test database.
+- The supplied files contained the checklist reference to Appendix B and the endpoint list in SRS §10. A standalone Appendix B template was unavailable, so the contract follows SRS §10. JWT integration and authenticated frontend wiring remain later checkpoint work.

@@ -8,6 +8,9 @@ dist/
 !/docs/PROPOSAL.md
 !/docs/REVIEW.md
 !/docs/SPEC.md
+!/docs/API.md
+!/docs/ERD.md
+!/docs/TRACEABILITY.md
 !/docs/wireframes/
 /.agents
 /START_CODEX.md

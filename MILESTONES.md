@@ -15,3 +15,11 @@ See the [M0 proposal](docs/PROPOSAL.md).
 Pinia holds the demo session, room catalogue, and booking records because several pages need the same data. After the mock API confirms a booking, the booking store updates its list, so My Bookings and the room schedule see the change immediately. The booking draft lives in Pinia too because the dashboard search and booking page share it.
 
 An individual component holds state such as the header menu, the administrator page's overdue filter, and feedback from one cancellation attempt. That state belongs to the screen that uses it and can reset when the screen closes.
+
+## M2 backend API
+
+### Why did you choose a one-to-many relation?
+
+A room can host many bookings over time, and a single booking reserves one room. The booking stores the room ID as a required foreign key, along with the owner, time period and key lifecycle. This keeps reservations for a room easy to query and gives PostgreSQL a room key for checking overlaps. For example, one room can have a 10:00 booking followed by an 11:00 booking, each with its own organizer and status. A user can similarly own many bookings, with a required user ID on every booking.
+
+See the [ERD](docs/ERD.md) and [API contract](docs/API.md).
