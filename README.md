@@ -1,80 +1,67 @@
-# Meeting Room Booking (Vue 3 + TypeScript + Pinia)
+﻿# Campus Booking
 
-```bash
-npm ci
-npm run dev        # http://localhost:5173
-npm run lint       # ESLint for Vue, TypeScript, and tests
-npm run build      # type-check + production build
-node --test tests/booking-rules.test.mjs  # Node 22.18+
-```
+Campus Booking uses Vue 3, TypeScript, Pinia, NestJS, Prisma and PostgreSQL. The frontend requires the API to be running.
 
-## Check 1 demo
+## Local setup
 
-After starting Vite, open `/login` and sign in as the suggested campus user, Pisey. Use **Rooms**, **Book a Room**, and **My Bookings** in the navigation to open the other three checkpoint screens. The demo uses local sample data and needs only Node.js and npm.
-
-See the [MVP specification](docs/SPEC.md) and [Check 1 wireframes](docs/wireframes/README.md).
-
-## Check 2 prototype
-
-Open **Rooms** and select a room name to see its details. The booking form accepts a date, start and end times, and minimum capacity. Confirm a booking and select **View my bookings** to see it immediately. In the administrator demo, **Bookings & Keys** lets you issue keys within the handover window and return issued keys. See the [frontend review](docs/REVIEW.md).
-
-## Structure
-```
-src/
-  types/            Room, Booking, User, SearchCriteria
-  utils/time.ts     time math + option lists (08:00–18:00 working day)
-  services/        local JSON mock API and booking rules
-  stores/
-    auth.ts         step 01 Sign in (demo, localStorage)
-    rooms.ts        rooms list + schedule filter
-    bookings.ts     bookings, availability, cancellation and key actions
-    bookingFlow.ts  steps 02–06: search → check times → title → confirm → view
-  router/           route guard redirects to /login
-  components/       AppHeader, AppSidebar, StatCards, RoomSchedule (timeline),
-                    BookPanel, UpcomingBookings, BookingStepper, DayBar, DateNavigator
-  views/            Dashboard, BookRoom, Rooms, RoomDetail, MyBookings, AdminBookings, Reports, Login, NotFound
-public/mock/       room and booking fixtures
-```
-
-## Behaviour worth knowing
-- Valid bookings are confirmed immediately. Confirmed and key-issued bookings hold their scheduled slots. Returning a key completes the booking and releases the remaining time.
-- Select the Administrator demo role to open **Bookings & Keys**. The seeded overdue key belongs to Sokha. Use the Campus user role with the name Sokha to try the overdue booking restriction.
-- Mock bookings live in the current tab and reset on reload. Time entry uses the browser timezone.
-- Week/Month schedule views, i18n (EN button), and help are placeholders.
-
-## Check 3 backend
-
-From the repository root, start the memory-backed demo. Run the HTTP examples in `backend/requests.http` against port 3000.
+Install Node.js 22.18+ with npm and start Docker. Run these PowerShell commands from the repository root.
 
 ```powershell
-cd backend
-npm.cmd ci
-npm.cmd run generate
-npm.cmd test
-npm.cmd run dev
+npm ci
+Copy-Item .env.example .env
+Set-Location backend
+npm ci
+Copy-Item .env.example .env
 ```
 
-The API binds to `127.0.0.1`. Use the fixture identity header `X-Demo-User` with `pisey`, `sokha`, or `admin`. See the [API contract](docs/API.md), [ERD](docs/ERD.md) and [backend traceability](docs/TRACEABILITY.md).
-
-### PostgreSQL mode
-
-From `backend`, run these commands in PowerShell. Docker exposes PostgreSQL on port 5433. The seed can be run again without deleting records.
+In `backend/.env`, replace the local password placeholder in both `POSTGRES_PASSWORD` and `DATABASE_URL`. Use the same port, account, and password in the connection string. Keep `CORS_ORIGINS` set to the exact Vite origin. List multiple origins separated by commas if needed.
 
 ```powershell
 docker compose up -d --wait
-$env:DATABASE_URL = 'postgresql://booking:booking@localhost:5433/campus_booking'
-npm.cmd run db:deploy
-npm.cmd run db:seed
-$env:STORE_MODE = 'postgres'
-npm.cmd run dev
+npm run generate
+npm run db:deploy
+npm run db:seed
+npm run dev
 ```
 
-To verify both modes from a separate terminal, migrate the dedicated test database first. The PostgreSQL suite recreates test fixtures in that database.
+From the repository root in a second terminal, run `npm run dev` and open the address Vite prints. The example frontend environment points to `http://localhost:3000`. Set `VITE_API_URL` and restart Vite if the backend port changes.
+
+The API binds to a loopback interface. The Check 4 seed creates the local profiles Pisey, Sokha and Administrator. Pick one on the sign-in screen. The selection is for local development with the Check 4 demo identity header. Account registration and password authentication are part of Check 5.
+
+## Reserve a room
+
+1. Select Pisey on the sign-in page.
+2. Pick the date and time in Rooms.
+3. Choose an available room.
+4. Enter a meeting title, review the details and confirm.
+5. Open My Bookings to see the reservation.
+
+The Administrator profile opens **Bookings & Keys** from the main navigation and **Reports** from the account menu. Returning a key completes that booking and releases the remaining time. The seed includes a past-due key for Sokha. The seed is repeatable and preserves existing bookings.
+
+## Checks
+
+Run `npm run lint`, `npm run build` and `node --test tests/booking-rules.test.mjs` from the repository root.
+
+Copy `backend/.env.test.example` to `backend/.env.test` and set its URL to the dedicated `campus_booking_test` database. A new Compose volume creates that database on first start. Then run from `backend` in PowerShell.
 
 ```powershell
-cd backend
-$env:TEST_DATABASE_URL = 'postgresql://booking:booking@localhost:5433/campus_booking_test'
+$env:TEST_DATABASE_URL = (Get-Content .env.test | Where-Object { $_.StartsWith('TEST_DATABASE_URL=') }).Substring(18)
 $env:DATABASE_URL = $env:TEST_DATABASE_URL
-npm.cmd run db:deploy
-npm.cmd test
+npm run db:deploy
+npm test
+Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL
 ```
+
+The HTTP tests reset records in the test database and verify restart persistence and concurrent booking protection. The root booking rules tests use the campus clock (UTC+07:00). For HTTP examples, set the base URL in `backend/requests.http`.
+
+## Project map
+
+| Path | Purpose |
+| --- | --- |
+| `src/api/` | Shared REST client, response and error mapping |
+| `src/stores/` | Demo profile, rooms, personal or admin bookings, timetable and booking draft |
+| `src/router/`, `src/views/`, `src/components/` | Navigation, screens and reusable UI |
+| `backend/src/` | NestJS controllers, validation and booking rules |
+| `backend/prisma/` | PostgreSQL schema, migrations and seed |
+
+[Specification](docs/SPEC.md) · [Wireframes](docs/wireframes/README.md) · [API contract](docs/API.md) · [ERD](docs/ERD.md) · [Frontend review](docs/REVIEW.md) · [Practice walkthrough](MILESTONES.md)

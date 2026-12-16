@@ -119,6 +119,39 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       await actor(http.post('/bookings')).send(body()).expect(201);
     });
 
+    test('shares only busy intervals with other users and updates the schedule after cancellation', async () => {
+      const { body: booking } = await actor(http.post('/bookings')).send(body()).expect(201);
+      const range = slot(60, 150);
+      await http.get('/rooms/schedule').query(range).expect(401);
+      await actor(http.get('/rooms/schedule'), 'sokha').query(slot(0, 1441)).expect(400);
+      const schedule = await actor(http.get('/rooms/schedule'), 'sokha').query(range).expect(200);
+      assert.deepEqual(schedule.body, [{ roomId: booking.roomId, ...slot(60, 120) }]);
+      await actor(http.patch('/bookings/' + booking.id + '/cancel')).expect(200);
+      const free = await actor(http.get('/rooms/schedule'), 'sokha').query(range).expect(200);
+      assert.deepEqual(free.body, []);
+    });
+
+    test('allows CORS preflight only from the configured frontend origin', async () => {
+      const allowed = 'http://frontend.example.test';
+      const previous = process.env.CORS_ORIGINS;
+      process.env.CORS_ORIGINS = allowed;
+      try {
+        const server = await start();
+        const preflight = origin => server.options('/bookings')
+          .set('Origin', origin)
+          .set('Access-Control-Request-Method', 'POST')
+          .set('Access-Control-Request-Headers', 'content-type,x-demo-user');
+        const response = await preflight(allowed).expect(204);
+        assert.equal(response.headers['access-control-allow-origin'], allowed);
+        assert.match(response.headers['access-control-allow-headers'], /x-demo-user/i);
+        const unlisted = await preflight('http://other.example.test');
+        assert.equal(unlisted.headers['access-control-allow-origin'], undefined);
+      } finally {
+        if (previous === undefined) delete process.env.CORS_ORIGINS;
+        else process.env.CORS_ORIGINS = previous;
+      }
+    });
+
     test('enforces the key issue window, overdue blocking and return with a controllable clock', async () => {
       const created = await actor(http.post('/bookings')).send(body()).expect(201);
       const path = '/bookings/' + created.body.id;

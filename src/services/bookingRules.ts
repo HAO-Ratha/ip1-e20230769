@@ -1,4 +1,5 @@
 import type { Booking, BookingInput, User } from '../types/index'
+import { campusInstant } from '../utils/time.ts'
 
 const MINUTE = 60_000
 
@@ -16,7 +17,7 @@ export class BookingError extends Error {
 }
 
 export function bookingTime(date: string, time: string): number {
-  return new Date(`${date}T${time}`).getTime()
+  return campusInstant(date, time).getTime()
 }
 
 export function blocksRoom(booking: Booking): boolean {
@@ -30,13 +31,13 @@ export function overlapsBooking(booking: Booking, slot: Pick<BookingInput, 'date
 }
 
 export function isOverdue(booking: Booking, now: number): boolean {
-  return booking.status === 'KEY_ISSUED' && bookingTime(booking.date, booking.end) < now
+  return booking.status === 'KEY_ISSUED' && bookingTime(booking.endDate ?? booking.date, booking.end) < now
 }
 
 export function canIssueKey(booking: Booking, now: number): boolean {
   return booking.status === 'CONFIRMED' &&
     now >= bookingTime(booking.date, booking.start) - 15 * MINUTE &&
-    now <= bookingTime(booking.date, booking.end)
+    now <= bookingTime(booking.endDate ?? booking.date, booking.end)
 }
 
 export function canCancel(booking: Booking, user: User, now: number): boolean {

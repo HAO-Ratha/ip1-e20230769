@@ -1,166 +1,233 @@
 <script setup lang="ts">
-import RoomPhoto from '@/components/RoomPhoto.vue'
-import { computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { CalendarDays, Clock, MapPin, Users } from 'lucide-vue-next'
+import { computed, watch, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+import { ArrowRight, CheckCircle2 } from 'lucide-vue-next'
 import BookingStepper from '@/components/BookingStepper.vue'
-import DayBar from '@/components/DayBar.vue'
 import LoadFeedback from '@/components/LoadFeedback.vue'
+import { bookingTime } from '@/services/bookingRules'
 import { useBookingFlowStore } from '@/stores/bookingFlow'
 import { useBookingsStore } from '@/stores/bookings'
 import { useRoomsStore } from '@/stores/rooms'
-import { CAPACITY_OPTIONS, END_OPTIONS, START_OPTIONS, durationLabel, formatDate } from '@/utils/time'
+import { addMinutes, DURATION_OPTIONS, END_OPTIONS, START_OPTIONS, durationLabel, formatDate } from '@/utils/time'
 
 const flow = useBookingFlowStore()
 const bookings = useBookingsStore()
 const rooms = useRoomsStore()
-const router = useRouter()
-const loading = computed(() => rooms.loading || bookings.loading)
-const loadError = computed(() => rooms.error || bookings.error)
-const startTime = computed({
-  get: () => flow.criteria.start,
-  set: (time: string) => {
-    const end = flow.end
-    flow.criteria.start = time
-    flow.end = end
-  },
-})
-const busyFor = (roomId: string) => bookings.forRoomOnDate(roomId, flow.criteria.date)
-const want = computed(() => ({ start: flow.criteria.start, end: flow.end }))
+const route = useRoute()
+const loading = computed(() => rooms.loading)
+const loadError = computed(() => rooms.error)
+const scheduleLoading = computed(() => bookings.scheduleLoading[flow.criteria.date])
+const scheduleError = computed(() => bookings.scheduleErrors[flow.criteria.date] || '')
+const currentStep = computed(() => flow.selectedRoom ? flow.step : 1)
 const titleValid = computed(() => flow.title.trim().length >= 3)
-const summary = computed(() => `${formatDate(flow.criteria.date)}, ${flow.criteria.start} – ${flow.end} · ${flow.criteria.capacity}+ seats`)
+const durations = computed(() => Array.from(new Set([...DURATION_OPTIONS, flow.criteria.durationMin]))
+  .filter((value) => value > 0).sort((a, b) => a - b))
+const slots = computed(() => START_OPTIONS.map((start) => {
+  const past = bookingTime(flow.criteria.date, start) <= Date.now()
+  const end = addMinutes(start, Math.max(flow.criteria.durationMin, 30))
+  const occupied = !!flow.selectedRoom && bookings.isFree(flow.selectedRoom.id, flow.criteria.date, start, end) === false
+  return { start, past, occupied }
+}))
 
-onMounted(() => { if (flow.step === 6) flow.reset() })
-function another() { flow.reset() }
+watch(() => route.query.room, (requested, previous) => {
+  if (typeof requested === 'string') {
+    flow.reset()
+    flow.selectRoom(requested)
+    const { date, start, end } = route.query
+    if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) flow.criteria.date = date
+    if (typeof start === 'string' && START_OPTIONS.includes(start)) flow.criteria.start = start
+    if (typeof end === 'string' && END_OPTIONS.includes(end)) flow.end = end
+    flow.goTo(2)
+  } else if (previous || flow.step === 4) {
+    flow.reset()
+  }
+}, { immediate: true })
+watch(() => flow.criteria.date, (date) => { void bookings.loadSchedule(date) }, { immediate: true })
+
+watch(loading, (waiting) => {
+  if (!waiting && flow.selectedRoom && flow.criteria.capacity > flow.selectedRoom.capacity) {
+    flow.selectRoom(flow.selectedRoom.id)
+  }
+})
+
+watchEffect(() => {
+  if (currentStep.value !== 1 || flow.selectedRoom) return
+  const first = flow.timeFirst ? flow.results.find((result) => result.available) : flow.results[0]
+  if (first) flow.selectRoom(first.room.id)
+})
 
 function retry() {
   if (rooms.error) void rooms.load()
-  if (bookings.error) void bookings.load()
+  void bookings.loadSchedule(flow.criteria.date)
 }
 </script>
 
 <template>
-  <div class="page">
-    <h1 class="page-title">Book a Room</h1>
-    <p class="page-sub">A short, predictable path with immediate feedback.</p>
-    <div class="gap" />
-    <BookingStepper :current="flow.step" />
-
-    <p v-if="flow.error && !flow.errorField" class="alert" role="alert">{{ flow.error }}</p>
+  <div class="page booking">
+    <header class="page-heading">
+      <div>
+        <h1 class="page-title">Book a Room</h1>
+        <p class="page-sub">Choose a room and a time for your meeting.</p>
+      </div>
+      <BookingStepper :current="currentStep" />
+    </header>
 
     <LoadFeedback v-if="loading || loadError" :loading="loading" :error="loadError"
       label="Loading room availability…" @retry="retry" />
+    <div v-else class="booking-layout">
+      <aside class="card summary" aria-label="Selected booking">
+        <h2>Selected booking</h2>
+        <p v-if="!flow.selectedRoom" class="muted">Choose a room to see your booking details.</p>
+        <template v-else>
+          <p class="room-name">{{ flow.selectedRoom.name }}</p>
+          <p class="muted">{{ flow.selectedRoom.floor }} · {{ flow.selectedRoom.capacity }} seats</p>
+          <dl>
+            <dt>Date</dt><dd>{{ flow.criteria.date ? formatDate(flow.criteria.date) : '—' }}</dd>
+            <dt>Time</dt><dd>{{ flow.criteria.start }} – {{ flow.end }}</dd>
+            <dt>Attendees</dt><dd>{{ flow.criteria.capacity }}</dd>
+          </dl>
+        </template>
+      </aside>
 
-    <!-- 02 Search rooms -->
-    <form v-else-if="flow.step === 2" class="card pane grid4" @submit.prevent="flow.search()">
-      <label class="field"><span>Date</span><input v-model="flow.criteria.date" class="control" type="date" required /></label>
-      <div class="field">
-        <label for="booking-start">Start</label>
-        <select id="booking-start" v-model="startTime" class="control" :aria-invalid="flow.errorField === 'start'"
-          :aria-describedby="flow.errorField === 'start' ? 'booking-start-error' : undefined">
-          <option v-for="t in START_OPTIONS" :key="t" :value="t">{{ t }}</option>
-        </select>
-        <span v-if="flow.errorField === 'start'" id="booking-start-error" class="field-error" role="alert">{{ flow.error }}</span>
-      </div>
-      <div class="field">
-        <label for="booking-end">End</label>
-        <select id="booking-end" v-model="flow.end" class="control" :aria-invalid="flow.errorField === 'end'"
-          :aria-describedby="flow.errorField === 'end' ? 'booking-end-error' : undefined">
-          <option v-for="t in END_OPTIONS" :key="t" :value="t">{{ t }}</option>
-        </select>
-        <span v-if="flow.errorField === 'end'" id="booking-end-error" class="field-error" role="alert">{{ flow.error }}</span>
-      </div>
-      <label class="field"><span>Seats needed (≥)</span>
-        <select v-model.number="flow.criteria.capacity" class="control"><option v-for="c in CAPACITY_OPTIONS" :key="c" :value="c">{{ c }}</option></select></label>
-      <button class="btn btn-primary" type="submit">Find available rooms</button>
-    </form>
-
-    <!-- 03 Check times -->
-    <section v-else-if="flow.step === 3">
-      <div class="card pane between">
-        <p><CalendarDays :size="16" /> {{ summary }}</p>
-        <button class="btn btn-sm" type="button" @click="flow.goTo(2)">Change search</button>
-      </div>
-      <p v-if="!flow.hasAvailableRooms" class="card empty">
-        <strong>No room is free for {{ flow.criteria.capacity }}+ people at {{ flow.criteria.start }} – {{ flow.end }}</strong>
-        Try a different time, a shorter meeting, or fewer seats.
-      </p>
-      <ul v-if="flow.results.length" class="results">
-        <li v-for="{ room, available } in flow.results" :key="room.id" class="card">
-          <RoomPhoto :room-id="room.id" />
-          <div class="info">
-            <strong>{{ room.name }}</strong>
-            <p class="muted"><Users :size="14" /> {{ room.capacity }} seats · <MapPin :size="14" /> {{ room.floor }} · {{ room.amenities.join(', ') }}</p>
+      <section class="card booking-panel" aria-label="Booking form">
+        <LoadFeedback v-if="currentStep <= 2 && (scheduleLoading || scheduleError)"
+          :loading="scheduleLoading" :error="scheduleError" label="Loading room availability…" @retry="retry" />
+        <p v-if="flow.error && (currentStep !== 2 || !flow.errorField)" class="alert" role="alert">{{ flow.error }}</p>
+        <template v-if="currentStep === 1">
+          <h2>Step 1 — Select room</h2>
+          <p v-if="!flow.results.length" class="muted">No rooms match the requested capacity.</p>
+          <div v-else class="room-options">
+            <button v-for="{ room, available } in flow.results" :key="room.id" class="room-option" type="button"
+              :aria-pressed="flow.selectedRoom?.id === room.id" @click="flow.selectRoom(room.id)">
+              <span class="option-heading">
+                <strong>{{ room.name }}</strong>
+                <span v-if="available !== undefined" class="badge" :class="available ? 'badge-confirmed' : 'badge-pending'">{{ available ? 'Available' : 'In use' }}</span>
+              </span>
+              <span class="muted">{{ room.floor }} · {{ room.capacity }} seats · {{ room.amenities.join(', ') }}</span>
+            </button>
           </div>
-          <div class="bar"><DayBar :busy="busyFor(room.id)" :want="want" /></div>
-          <button v-if="available" class="btn btn-primary btn-sm" type="button" @click="flow.selectRoom(room.id)">Select room</button>
-          <span v-else class="badge badge-pending">Not available</span>
-        </li>
-      </ul>
-    </section>
+          <div class="actions">
+            <RouterLink v-if="flow.timeFirst" class="btn" :to="{ name: 'dashboard' }">Change search</RouterLink>
+            <button class="btn btn-primary" type="button" :disabled="!flow.selectedRoom" @click="flow.goTo(2)">
+              Continue to date &amp; time <ArrowRight :size="17" aria-hidden="true" />
+            </button>
+          </div>
+        </template>
 
-    <!-- 04 Enter title -->
-    <form v-else-if="flow.step === 4" class="card pane stack" @submit.prevent="flow.goTo(5)">
-      <p class="muted"><strong>{{ flow.selectedRoom?.name }}</strong> · {{ summary }}</p>
-      <label class="field"><span>Meeting title</span>
-        <input v-model="flow.title" class="control" minlength="3" maxlength="80" placeholder="e.g. Sprint planning" required autofocus /></label>
-      <div class="actions">
-        <button class="btn" type="button" @click="flow.goTo(3)">Back</button>
-        <button class="btn btn-primary" type="submit" :disabled="!titleValid">Review booking</button>
-      </div>
-    </form>
+        <form v-else-if="currentStep === 2" class="step-form" @submit.prevent="flow.review()">
+          <h2>Step 2 — Date &amp; time</h2>
+          <div class="time-fields">
+            <label class="field"><span>Date</span><input v-model="flow.criteria.date" class="control" type="date" required /></label>
+            <div class="field"><label for="booking-length">Length</label><select id="booking-length" v-model.number="flow.criteria.durationMin" class="control"><option v-for="length in durations" :key="length" :value="length">{{ durationLabel(length) }}</option></select></div>
+            <div class="field">
+              <label for="booking-end">End time</label>
+              <select id="booking-end" v-model="flow.end" class="control" :aria-invalid="flow.errorField === 'end'"
+                :aria-describedby="flow.errorField === 'end' ? 'booking-end-error' : undefined">
+                <option v-for="time in END_OPTIONS" :key="time">{{ time }}</option>
+              </select>
+              <p v-if="flow.errorField === 'end'" id="booking-end-error" class="field-error" role="alert">{{ flow.error }}</p>
+            </div>
+            <label class="field">
+              <span>Attendees</span>
+              <input v-model.number="flow.criteria.capacity" class="control" type="number" min="1" :max="flow.selectedRoom?.capacity" required />
+            </label>
+          </div>
 
-    <!-- 05 Confirm -->
-    <section v-else-if="flow.step === 5" class="card pane stack">
-      <dl class="review">
-        <dt>Title</dt><dd>{{ flow.title }}</dd>
-        <dt>Room</dt><dd>{{ flow.selectedRoom?.name }} · {{ flow.selectedRoom?.floor }}</dd>
-        <dt>Date</dt><dd>{{ formatDate(flow.criteria.date) }}</dd>
-        <dt>Time</dt><dd>{{ flow.criteria.start }} – {{ flow.end }} ({{ durationLabel(flow.criteria.durationMin) }})</dd>
-      </dl>
-      <div class="actions">
-        <button class="btn" type="button" :disabled="flow.submitting" @click="flow.goTo(4)">Back</button>
-        <button class="btn btn-confirm" type="button" :disabled="flow.submitting" @click="flow.confirm()">Confirm booking</button>
-      </div>
-    </section>
+          <fieldset :aria-describedby="flow.errorField === 'start' ? 'booking-start-error' : undefined">
+            <legend>Start time</legend>
+            <div class="slots">
+              <label v-for="slot in slots" :key="slot.start" class="slot" :class="{ blocked: slot.past || slot.occupied }">
+                <input v-model="flow.criteria.start" type="radio" name="start" :value="slot.start" :disabled="slot.past || slot.occupied" />
+                <span>{{ slot.start }}<small v-if="slot.occupied">In use</small><small v-else-if="slot.past">Past</small></span>
+              </label>
+            </div>
+            <p v-if="flow.errorField === 'start'" id="booking-start-error" class="field-error" role="alert">{{ flow.error }}</p>
+          </fieldset>
+          <div class="actions">
+            <button class="btn" type="button" @click="flow.goTo(1)">Back</button>
+            <button class="btn btn-primary" type="submit">Review booking <ArrowRight :size="17" aria-hidden="true" /></button>
+          </div>
+        </form>
 
-    <!-- 06 View booking -->
-    <section v-else class="card pane stack done">
-      <h2>Booking confirmed</h2>
-      <p><strong>{{ flow.created?.title }}</strong></p>
-      <p class="muted"><MapPin :size="15" /> {{ flow.selectedRoom?.name }} · <Clock :size="15" /> {{ flow.created && formatDate(flow.created.date) }}, {{ flow.created?.start }} – {{ flow.created?.end }}</p>
-      <div class="actions">
-        <button class="btn" type="button" @click="another">Book another room</button>
-        <button class="btn btn-primary" type="button" @click="router.push('/bookings')">View my bookings</button>
-      </div>
-    </section>
+        <form v-else-if="currentStep === 3" class="step-form" @submit.prevent="flow.confirm()">
+          <h2>Step 3 — Review booking</h2>
+          <label class="field">
+            <span>Meeting title</span>
+            <input v-model="flow.title" class="control" minlength="3" maxlength="80" placeholder="e.g. Project planning" required />
+          </label>
+          <dl class="details">
+            <dt>Room</dt><dd>{{ flow.selectedRoom?.name }} · {{ flow.selectedRoom?.floor }}</dd>
+            <dt>Date</dt><dd>{{ formatDate(flow.criteria.date) }}</dd>
+            <dt>Time</dt><dd>{{ flow.criteria.start }} – {{ flow.end }} ({{ durationLabel(flow.criteria.durationMin) }})</dd>
+            <dt>Attendees</dt><dd>{{ flow.criteria.capacity }}</dd>
+          </dl>
+          <div class="actions">
+            <button class="btn" type="button" :disabled="flow.submitting" @click="flow.goTo(2)">Back</button>
+            <button class="btn btn-primary" type="submit" :disabled="!titleValid || flow.submitting">
+              {{ flow.submitting ? 'Confirming…' : 'Confirm booking' }}
+            </button>
+          </div>
+        </form>
+
+        <div v-else class="confirmed">
+          <CheckCircle2 :size="38" aria-hidden="true" />
+          <h2>Booking confirmed</h2>
+          <p v-if="flow.created"><strong>{{ flow.created.title }}</strong> · {{ flow.selectedRoom?.name }}</p>
+          <div class="actions">
+            <button class="btn" type="button" @click="flow.reset()">Book another room</button>
+            <RouterLink class="btn btn-primary" :to="{ name: 'bookings' }">View my bookings</RouterLink>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.gap { height: 20px; }
-.pane { padding: 20px; margin-bottom: 16px; }
-.grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
+.booking { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.page-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.booking-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.summary { grid-column: 2; grid-row: 1; padding: 16px; display: grid; gap: 8px; overflow-wrap: anywhere; }
+.booking-panel { grid-column: 1; grid-row: 1; display: grid; gap: 16px; padding: 24px; }
+h2 { font-size: 19px; line-height: 1.35; }
+.summary h2 { font-size: 17px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.room-name { font-weight: 700; color: var(--navy-700); }
+.room-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 12px; max-height: 300px; overflow: auto; padding: 2px; }
+.room-option { display: grid; gap: 4px; padding: 15px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.room-option:hover, .room-option[aria-pressed='true'] { border-color: var(--navy-700); background: var(--blue-50); }
+.room-option[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--navy-700); }
+.option-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+.room-option .muted { font-size: 13px; }
+.actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.step-form, .confirmed { display: grid; gap: 16px; }
+.time-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 156px; overflow: auto; padding: 3px; }
+.slot { position: relative; }
+.slot input { position: absolute; opacity: 0; }
+.slot > span { display: grid; place-items: center; align-content: center; min-height: 44px; gap: 0; border: 1px solid var(--outline); border-radius: 8px; cursor: pointer; }
+.slot input:checked + span { background: var(--blue-100); color: var(--navy-700); border-color: var(--navy-700); font-weight: 600; }
+.slot input:focus-visible + span { outline: 2px solid var(--blue-600); outline-offset: 1px; }
+.slot.blocked > span { background: var(--bg); color: var(--muted); border-color: var(--line); cursor: not-allowed; }
+.slot small { line-height: 1.1; font-size: 11px; }
 .field-error { color: var(--red-600); font-size: 13px; }
-.between { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.between p, .muted, .done p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.stack { display: grid; gap: 16px; max-width: 640px; }
-.actions { display: flex; gap: 10px; justify-content: flex-end; }
-.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.results li { display: grid; grid-template-columns: 58px minmax(0, 1.3fr) minmax(160px, 1fr) auto; gap: 16px; align-items: center; padding: 14px 16px; }
-.info p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; margin: 2px 0 4px; }
-.review { display: grid; grid-template-columns: 90px 1fr; gap: 10px 16px; margin: 0; }
-.review dt { color: var(--muted); } .review dd { margin: 0; font-weight: 600; }
-.results .badge { justify-self: start; }
-.done { background: var(--teal-50); border-color: var(--teal-600); }
-.done h2 { font-size: 22px; color: var(--teal-600); }
-@media (max-width: 800px) { .results li { grid-template-columns: 58px 1fr; } .bar, .results li > .btn, .results .badge { grid-column: 1 / -1; } }
+.summary dl, .details { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+.summary dl { border-top: 1px solid var(--line); padding-top: 8px; font-size: 13px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-weight: 600; }
+.summary dd { text-align: right; }
+.confirmed > svg { color: var(--green-600); }
+@media (max-width: 850px) {
+  .booking-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .summary, .booking-panel { grid-column: auto; grid-row: auto; }
+}
 @media (max-width: 600px) {
-  .pane { padding: 14px; }
-  .grid4 { grid-template-columns: minmax(0, 1fr); }
-  .between, .actions { flex-wrap: wrap; }
-  .actions > .btn { flex: 1 1 130px; }
-  .review { grid-template-columns: 60px minmax(0, 1fr); }
-  .review dd { overflow-wrap: anywhere; }
+  .booking { gap: 14px; }
+  .page-sub { display: none; }
+  .booking-panel, .summary { padding: 14px; }
+  .room-options { grid-template-columns: minmax(0, 1fr); max-height: 232px; }
+  .time-fields, .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions .btn-primary { flex: 1; }
 }
 </style>

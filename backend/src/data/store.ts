@@ -59,14 +59,17 @@ export class Store implements OnModuleDestroy {
   private pending = Promise.resolve();
 
   constructor(clock: Clock) {
-    if (process.env.STORE_MODE === 'postgres') {
+    const mode = process.env.STORE_MODE ?? 'postgres';
+    if (mode === 'postgres') {
       const url = process.env.DATABASE_URL;
       if (!url) throw new Error('DATABASE_URL is required in PostgreSQL mode');
       this.prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
       this.tables = prismaTables(this.prisma);
-    } else {
+    } else if (mode === 'memory') {
       const seed = fixtures(clock.now());
       this.tables = { users: memoryTable(seed.users), rooms: memoryTable(seed.rooms), bookings: memoryTable(seed.bookings) };
+    } else {
+      throw new Error('STORE_MODE must be postgres or memory');
     }
   }
 

@@ -11,7 +11,7 @@ const rooms = useRoomsStore()
   <div class="stats">
     <article class="card stat"><span class="ic blue"><CalendarCheck :size="26" /></span><div><strong>{{ bookings.myToday.length }}</strong><p>My Bookings Today</p></div></article>
     <article class="card stat"><span class="ic blue"><Layers :size="26" /></span><div><strong>{{ rooms.rooms.length }}</strong><p>Meeting Rooms</p></div></article>
-    <article class="card stat"><span class="ic green"><Clock :size="26" /></span><div><strong>{{ bookings.availabilityToday }}%</strong><p>Availability Today</p></div></article>
+    <article class="card stat"><span class="ic green"><Clock :size="26" /></span><div><strong>{{ bookings.availabilityToday === null ? '—' : bookings.availabilityToday + '%' }}</strong><p>Availability Today</p></div></article>
   </div>
 </template>
 

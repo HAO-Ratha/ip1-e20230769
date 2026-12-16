@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { api } from '@/services/api'
+import { api } from '@/api'
 import type { Room } from '@/types'
 
 export const useRoomsStore = defineStore('rooms', () => {
@@ -20,8 +20,8 @@ export const useRoomsStore = defineStore('rooms', () => {
     error.value = ''
     try {
       rooms.value = await api.listRooms()
-    } catch {
-      error.value = 'Could not load rooms.'
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : 'Could not load rooms.'
     } finally {
       loading.value = false
     }

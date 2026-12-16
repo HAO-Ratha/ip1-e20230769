@@ -11,15 +11,26 @@ export const toHHmm = (min: number): string =>
 
 export const addMinutes = (t: string, min: number): string => toHHmm(toMinutes(t) + min)
 
-export const toISODate = (d: Date): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const campusDateTime = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
+export function campusSlot(date: Date) {
+  const parts = Object.fromEntries(campusDateTime.formatToParts(date).map(({ type, value }) => [type, value]))
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` }
+}
+
+export const toISODate = (date: Date): string => campusSlot(date).date
+
+export const campusInstant = (date: string, time: string): Date => new Date(`${date}T${time}:00+07:00`)
 
 export const todayISO = (): string => toISODate(new Date())
 
 export const shiftDate = (iso: string, days: number): string => {
-  const d = new Date(`${iso}T00:00:00`)
-  d.setDate(d.getDate() + days)
-  return toISODate(d)
+  const date = new Date(`${iso}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
 }
 
 export const formatDate = (iso: string): string =>
@@ -27,10 +38,7 @@ export const formatDate = (iso: string): string =>
     weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
   })
 
-export const nowMinutes = (): number => {
-  const d = new Date()
-  return d.getHours() * 60 + d.getMinutes()
-}
+export const nowMinutes = (): number => toMinutes(campusSlot(new Date()).time)
 
 /** 30-minute start options between 08:00 and 17:30 */
 export const START_OPTIONS: string[] = Array.from({ length: 20 }, (_, i) => toHHmm(DAY_START + i * 30))

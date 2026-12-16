@@ -16,6 +16,7 @@ export interface Booking {
   date: string // YYYY-MM-DD
   start: string // HH:mm
   end: string // HH:mm
+  endDate?: string // YYYY-MM-DD when supplied by the API
   organizerId: string
   organizerName: string
   status: BookingStatus

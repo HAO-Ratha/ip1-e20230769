@@ -40,6 +40,21 @@ export class RoomsService {
     return { available: room.isActive && !bookings.some(booking => overlaps(booking, id, startTime, endTime)) };
   }
 
+  async schedule(actor: string | undefined, query: AvailabilityQuery) {
+    const { tables } = this.store;
+    await requireActor(tables, actor);
+    const start = new Date(query.startTime);
+    const end = new Date(query.endTime);
+    if (end <= start || end.getTime() - start.getTime() > 86_400_000) {
+      throw fieldError('endTime', 'Choose a schedule range of up to one day');
+    }
+    const [rooms, bookings] = await Promise.all([tables.rooms.list(), tables.bookings.list()]);
+    const activeIds = new Set(rooms.filter(room => room.isActive).map(room => room.id));
+    return bookings
+      .filter(booking => activeIds.has(booking.roomId) && overlaps(booking, booking.roomId, start, end))
+      .map(({ roomId, startTime, endTime }) => ({ roomId, startTime, endTime }));
+  }
+
   create(actor: string | undefined, dto: CreateRoomDto) {
     return this.store.write(async tables => {
       await requireActor(tables, actor, true);

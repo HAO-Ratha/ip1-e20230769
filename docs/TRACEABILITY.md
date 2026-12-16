@@ -11,3 +11,13 @@
 | FR-13, frontend integration and full MVP acceptance | Follow later checkpoints. This table records backend checkpoint coverage. Full user-story acceptance and load testing are separate. |
 
 Implementation paths without a prefix in the table are relative to `backend/src/`.
+
+## Check 4 integration
+
+| SRS area | Implementation and verification |
+| --- | --- |
+| FR-03–FR-06, FR-09, FR-11, FR-17–FR-19 | Vue reads rooms, private booking lists and busy slots, and sends booking and key updates through `src/api/index.ts`. The browser sends requests to `VITE_API_URL`. |
+| §7.5, T-01, T-02, TC-28 | The centralized client handles API errors and transport failures. The HTTP suite checks CORS for listed and unlisted origins. |
+| §8, TC-29, restart persistence | `backend/prisma` contains schema, migrations and the seed. The PostgreSQL suite verifies restart persistence and concurrent overlap handling. |
+| BR-07, TC-12 | Booking ownership checks remain in the services. The HTTP schedule test checks that other users receive only room IDs and occupied time ranges. |
+| FR-01, FR-02, BR-01, authenticated FR-16 | Check 5 scope. Check 4 keeps the loopback-only seeded profile selector. |

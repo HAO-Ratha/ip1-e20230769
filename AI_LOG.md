@@ -127,6 +127,26 @@ Added the room detail and 404 routes, ESLint, the local JSON mock fixtures, and 
 
 The checkpoint uses SRS Check 2 for the frontend scope and includes the M1 lint and explain-back requirements. The tests above cover the local mock.
 
+## Stitch frontend alignment
+
+Reworked the four Vue screens from the supplied desktop and mobile Stitch exports. Implemented responsive top and bottom navigation, room cards and filters, the room-first booking steps, and personal booking cards with a cancellation dialog.
+
+| Command or check | Observed result |
+| --- | --- |
+| `Get-Content`, `rg`, and `curl.exe` on the Stitch export and its background URL | Identified the layout, colors, and controls. The source photo URL returned Google sign-in HTML. Built-in image generation produced a substitute campus photo, saved locally as `resource/campus-background.jpg`. |
+| `npm.cmd run lint`, `npm.cmd run build`, and `node --test tests/booking-rules.test.mjs` | Final lint and production build passed. Seven tests passed with zero failures and zero skips. |
+| `npm.cmd run dev -- --host 127.0.0.1 --port 5184 --strictPort` and temporary Playwright/Chrome checks | The first browser passes found label and mobile overflow issues. After correction, Chrome passed at 360 px, 768 px, and 1440 px. Verified the four screens, room filters and detail links, time validation, booking without reload, cancellation, dashboard quick search, 404, sign-out, and mobile administrator key actions. |
+
+Built-in image generation prompt
+
+```text
+Use case: photorealistic-natural. Asset type: fullscreen background photo for Campus Booking. Generate a wide landscape photograph of a contemporary university academic building, similar in composition to a daylight campus wireframe background: pale concrete and glass building at center-right, leafy trees to the left, low landscaped planting and pedestrian path in the foreground, pale blue sky and soft natural daylight. Ground-level wide-angle architectural campus photography, quiet and unobtrusive under a white UI wash. Full-bleed photograph only. No lettering, logo, watermark, prominently visible people, interface, or overlay.
+```
+
+### Role-specific navigation
+
+Read the role and guard sections of `docs/SPEC.md` and SRS v1.1 §§4.2 and 5.3. Prioritized Bookings & Keys for administrators and kept their personal bookings and Reports in the account menu. `npm.cmd run lint` and `npm.cmd run build` passed. `node --test tests/booking-rules.test.mjs` passed all seven tests. A temporary Playwright/Chrome check against `npm.cmd run dev -- --host 127.0.0.1 --port 5185 --strictPort` passed for both roles at 360 px and 1440 px. It verified the primary links, the admin account destinations, and redirects for a campus user attempting the Keys and Reports routes.
+
 ## 2026-12-15 · M2 / Check 3 backend
 
 - Asked to implement the M2 backend and Check 3 items, explain an entity relation, and tag Check 3. Kept the course project's NestJS 11 and SRS paths and preserved existing frontend edits.
@@ -135,3 +155,12 @@ The checkpoint uses SRS Check 2 for the frontend scope and includes the M1 lint 
 - Ran `docker compose up -d --wait` after starting Docker Desktop. Ran `npm.cmd run db:deploy` against `campus_booking` and `campus_booking_test`, then seeded the development database with `npm.cmd run db:seed`. A SQL count check verified 3 users, 3 rooms, and 4 bookings.
 - The first HTTP run counted demo history in an assertion about new bookings. Scoped the assertion to confirmed bookings and reran it. Final `npm.cmd test` with `TEST_DATABASE_URL` passed 13 tests and compiled the backend. Six tests used in-memory data and seven used the dedicated PostgreSQL test database.
 - The supplied files contained the checklist reference to Appendix B and the endpoint list in SRS §10. A standalone Appendix B template was unavailable, so the contract follows SRS §10. JWT integration and authenticated frontend wiring remain later checkpoint work.
+
+## Check 4 database and frontend integration
+
+- Used the campus-booking skill and read the SRS, master plan, milestone sheet and existing Check 3 evidence. The user confirmed that Check 4 is integration first and that authentication starts after review.
+- Wired the existing Vue screens to one API client, preserved the Stitch layout, and added a timetable feed that contains only busy intervals.
+- The sandboxed `docker compose ps` could not reach Docker. Ran `docker compose -p campus-booking-check4 --env-file .env.check4-local up -d --wait` with isolated local settings. `npm.cmd run generate`, `npm.cmd run db:deploy` on both databases and `npm.cmd run db:seed` on development succeeded. The second migration renamed both key timestamps in place.
+- `npm.cmd test` with the dedicated `TEST_DATABASE_URL` passed 17 HTTP tests, including CORS, private schedule details, database-enforced overlap protection and restart persistence.
+- The first `npm.cmd run lint` picked up generated Prisma output under `backend/dist`. Excluded generated build directories and reran lint successfully. `node --test tests/booking-rules.test.mjs` passed 7 tests, and `npm.cmd run build` passed with the local `VITE_API_URL`.
+- Started the compiled PostgreSQL API using `node --env-file=.env.check4-local dist/main.js` and Vite using `node node_modules/vite/bin/vite.js --strictPort`. Ran a temporary Chrome DevTools smoke script. Corrected two harness waits so they checked completed navigation before testing the redirect or reloading. The final run passed catalogue, booking, reload, administrator route and key-return checks, plus a blocked-request connectivity error and retry.

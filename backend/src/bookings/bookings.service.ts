@@ -131,8 +131,13 @@ export class BookingsService {
     return booking;
   }
 
-  private listResponse(bookings: Booking[], query: ListBookingsQuery, now: Date) {
+  private async listResponse(bookings: Booking[], query: ListBookingsQuery, now: Date) {
     const ordered = bookings.sort((a, b) => b.startTime.getTime() - a.startTime.getTime() || a.id.localeCompare(b.id));
-    return paginate(ordered.map(booking => ({ ...booking, overdue: isOverdue(booking, now) })), query);
+    const page = paginate(ordered, query);
+    const users = new Map((await this.store.tables.users.list()).map(user => [user.id, user.name]));
+    return {
+      ...page,
+      data: page.data.map(booking => ({ ...booking, overdue: isOverdue(booking, now), organizerName: users.get(booking.userId) })),
+    };
   }
 }

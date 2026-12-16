@@ -2,19 +2,25 @@
 import { watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
-import AppSidebar from '@/components/AppSidebar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
+import { useBookingFlowStore } from '@/stores/bookingFlow'
 import { useRoomsStore } from '@/stores/rooms'
+import { todayISO } from '@/utils/time'
 
 const route = useRoute()
 const auth = useAuthStore()
 const rooms = useRoomsStore()
 const bookings = useBookingsStore()
+const flow = useBookingFlowStore()
 
 watch(
-  () => auth.isAuthenticated,
-  (signedIn) => { if (signedIn) Promise.all([rooms.load(), bookings.load()]) },
+  () => auth.user?.id,
+  (id) => {
+    bookings.clear()
+    flow.reset()
+    if (id) void Promise.all([rooms.load(), bookings.load(), bookings.loadSchedule(todayISO())])
+  },
   { immediate: true },
 )
 </script>
@@ -23,9 +29,6 @@ watch(
   <RouterView v-if="route.meta.public" />
   <div v-else class="shell">
     <AppHeader />
-    <div class="shell-body">
-      <AppSidebar />
-      <main class="shell-main"><RouterView /></main>
-    </div>
+    <main class="shell-main"><RouterView /></main>
   </div>
 </template>

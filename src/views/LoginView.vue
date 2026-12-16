@@ -1,47 +1,48 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import type { User } from '@/types'
+import { ArrowRight, Info } from 'lucide-vue-next'
+import AppHeader from '@/components/AppHeader.vue'
+import { demoProfiles, useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const name = ref('Pisey')
-const role = ref<User['role']>('USER')
+const profileId = ref('pisey')
 
 function submit() {
-  if (!name.value.trim()) return
-  auth.signIn(name.value, role.value)
-  router.push(typeof route.query.next === 'string' ? route.query.next : '/')
+  auth.signIn(profileId.value)
+  const next = route.query.next
+  void router.push(typeof next === 'string' && /^\/(?!\/)/.test(next) ? next : { name: 'rooms' })
 }
 </script>
 
 <template>
-  <div class="wrap">
-    <form class="card box" @submit.prevent="submit">
-      <div class="logo">GIC</div>
-      <h1>Meeting Room Booking</h1>
-      <p class="muted">Sign in to find and book a room.</p>
-      <label class="field"><span>Your name</span>
-        <input v-model="name" class="control" autocomplete="name" required />
-      </label>
-      <label class="field"><span>Demo role</span>
-        <select v-model="role" class="control">
-          <option value="USER">Campus user</option>
-          <option value="ADMIN">Administrator</option>
+  <AppHeader demo />
+  <main class="login">
+    <form class="card login-card" @submit.prevent="submit">
+      <div>
+        <h1 class="page-title">Sign in</h1>
+        <p class="page-sub">Access campus meeting room search and reservations.</p>
+      </div>
+      <p class="demo-note"><Info :size="20" aria-hidden="true" /> Choose a seeded profile to use the local demo.</p>
+      <div class="field">
+        <label for="demo-profile">Demo profile</label>
+        <select id="demo-profile" v-model="profileId" class="control">
+          <option v-for="profile in demoProfiles" :key="profile.id" :value="profile.id">
+            {{ profile.role === 'ADMIN' ? profile.name : `${profile.name} (campus user)` }}
+          </option>
         </select>
-      </label>
-      <button class="btn btn-primary" type="submit">Sign in</button>
-      <p class="muted note">Demo sign-in uses your name and selected role.</p>
+      </div>
+      <button class="btn btn-primary" type="submit">Sign in <ArrowRight :size="18" aria-hidden="true" /></button>
     </form>
-  </div>
+  </main>
 </template>
 
 <style scoped>
-.wrap { min-height: 100%; display: grid; place-items: center; padding: 24px; background: linear-gradient(180deg, var(--navy-900) 0 38%, var(--bg) 38%); }
-.box { width: min(400px, 100%); padding: 32px; display: grid; gap: 16px; }
-.logo { width: 52px; height: 40px; border-radius: 8px; background: var(--navy-900); color: #fff; display: grid; place-items: center; font-weight: 800; }
-h1 { font-size: 24px; }
-.note { font-size: 13px; }
+.login { min-height: calc(100dvh - 64px); display: grid; place-items: center; padding: 24px 16px; }
+.login-card { width: min(100%, 448px); padding: 32px; display: grid; gap: 16px; }
+.demo-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 14px; }
+.demo-note svg { flex: none; color: var(--navy-700); }
+@media (max-width: 600px) { .login-card { padding: 24px; } }
 </style>

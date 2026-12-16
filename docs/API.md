@@ -1,10 +1,10 @@
-# API contract · M2 / Check 3
+# API contract · Check 4
 
-This contract follows Campus Booking SRS v1.1 §10. Check 3 uses the same HTTP routes in memory and in the optional M2 PostgreSQL mode.
+This contract follows Campus Booking SRS v1.1 §10. Check 4 uses PostgreSQL through Prisma by default. The memory store remains available for the API test suite.
 
 ## Request conventions
 
-- Base URL `http://127.0.0.1:3000`. JSON requests use `Content-Type: application/json`.
+- The base URL comes from `VITE_API_URL` in Vue and from the environment-configured host and port in NestJS. JSON requests use `Content-Type: application/json`.
 - For the local demo, send `X-Demo-User: pisey`, `sokha`, or `admin`. This header selects a fixture identity for testing roles and ownership. The server binds to loopback. JWT authentication and password-based registration belong to Check 5.
 - Send ISO 8601 booking times with an explicit offset or `Z`. API responses serialize times in UTC. For example, `09:00+07:00` is `02:00Z`. The admin date filter uses the campus calendar in UTC+07:00.
 - List endpoints return `{ "data": [], "total": 0, "page": 1, "limit": 10 }`. `page` starts at 1 and `limit` is between 1 and 50.
@@ -16,6 +16,7 @@ This contract follows Campus Booking SRS v1.1 §10. Check 3 uses the same HTTP r
 | `GET /rooms` | Any active user. Optional `search`, `minCapacity`, `page`, `limit` | 200 active room list, sorted by name |
 | `GET /rooms/:id` | Any active user. Inactive room details are admin-only | 200 Room |
 | `GET /rooms/:id/availability` | Any active user. Required `startTime` and `endTime` query parameters | 200 `{ "available": true }` or false |
+| `GET /rooms/schedule` | Any active user. Required `startTime` and `endTime`, up to 24 hours apart | 200 Array of busy intervals with `roomId`, `startTime`, and `endTime` |
 | `POST /rooms` | Admin. Create Room body | 201 Room |
 | `PATCH /rooms/:id` | Admin. Any subset of create fields plus `isActive` | 200 Room |
 | `DELETE /rooms/:id` | Admin. Deactivates the room and preserves bookings | 204, empty body |

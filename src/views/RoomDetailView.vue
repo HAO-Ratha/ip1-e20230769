@@ -28,7 +28,7 @@ const room = computed(() => rooms.byId(props.id))
             <li v-for="item in room.amenities" :key="item">{{ item }}</li>
           </ul>
           <p v-else class="muted">No facilities listed.</p>
-          <RouterLink class="btn btn-primary" :to="{ name: 'book' }">Find a booking time</RouterLink>
+          <RouterLink class="btn btn-primary" :to="{ name: 'book', query: { room: room.id } }">Find a booking time</RouterLink>
         </div>
       </section>
     </template>

@@ -1,14 +1,13 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { api } from '@/services/api'
-import { blocksRoom, bookingTime, overlapsBooking } from '@/services/bookingRules'
+import { api } from '@/api'
+import type { BookingAction, BusySlot } from '@/api'
+import { blocksRoom, bookingTime } from '@/services/bookingRules'
 import { useAuthStore } from '@/stores/auth'
 import { useRoomsStore } from '@/stores/rooms'
-import type { Booking, BookingInput, Tone } from '@/types'
+import type { Booking, BookingInput } from '@/types'
 import { DAY_END, DAY_START, todayISO, toMinutes } from '@/utils/time'
 
-const TONES: Tone[] = ['blue', 'green', 'purple']
-const pickTone = (s: string): Tone => TONES[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length]
 const byStart = (a: Booking, b: Booking) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)
 
 export const useBookingsStore = defineStore('bookings', () => {
@@ -19,20 +18,28 @@ export const useBookingsStore = defineStore('bookings', () => {
   const loading = ref(false)
   const error = ref('')
   const selectedDate = ref(todayISO())
+  const schedules = ref<Record<string, BusySlot[]>>({})
+  const scheduleErrors = ref<Record<string, string>>({})
+  const scheduleLoading = ref<Record<string, boolean>>({})
+  const scheduleRequests = new Map<string, AbortController>()
+  let session = 0
 
-  const active = computed(() => bookings.value.filter(blocksRoom))
   const mine = computed(() => bookings.value.filter((b) => b.organizerId === auth.user?.id).sort(byStart))
   const myToday = computed(() => mine.value.filter((b) => blocksRoom(b) && b.date === todayISO()))
   const myUpcoming = computed(() =>
     mine.value
-      .filter((b) => blocksRoom(b) && bookingTime(b.date, b.end) > Date.now()),
+      .filter((b) => blocksRoom(b) && bookingTime(b.endDate ?? b.date, b.end) > Date.now()),
   )
 
   const forRoomOnDate = (roomId: string, date: string) =>
-    active.value.filter((b) => b.roomId === roomId && b.date === date).sort(byStart)
+    (schedules.value[date] ?? []).filter((slot) => slot.roomId === roomId)
+      .sort((a, b) => a.start.localeCompare(b.start))
 
+  const hasSchedule = (date: string) => schedules.value[date] !== undefined && !scheduleErrors.value[date]
   const isFree = (roomId: string, date: string, start: string, end: string) =>
-    !active.value.some((b) => b.roomId === roomId && overlapsBooking(b, { date, start, end }))
+    hasSchedule(date)
+      ? !forRoomOnDate(roomId, date).some((slot) => slot.start < end && slot.end > start)
+      : undefined
 
   function roomsForSlot(date: string, start: string, end: string, capacity: number) {
     return roomsStore.rooms
@@ -43,51 +50,91 @@ export const useBookingsStore = defineStore('bookings', () => {
 
   const availabilityToday = computed(() => {
     const total = roomsStore.rooms.length * (DAY_END - DAY_START)
-    if (!total) return 0
-    const booked = active.value
-      .filter((b) => b.date === todayISO())
+    const today = todayISO()
+    if (!total || !schedules.value[today] || scheduleErrors.value[today]) return null
+    const booked = schedules.value[today]
+      .filter((slot) => roomsStore.byId(slot.roomId))
       .reduce((sum, b) => sum + Math.max(0, Math.min(toMinutes(b.end), DAY_END) - Math.max(toMinutes(b.start), DAY_START)), 0)
     return Math.round((1 - booked / total) * 100)
   })
 
   async function load() {
-    if (loading.value) return
+    if (!auth.user || loading.value) return
+    const currentSession = session
     loading.value = true
     error.value = ''
     try {
-      bookings.value = await api.listBookings()
-    } catch {
-      error.value = 'Could not load bookings.'
+      const rows = await api.listBookings(auth.user.role === 'ADMIN')
+      if (session === currentSession) bookings.value = rows
+    } catch (cause) {
+      if (session === currentSession) error.value = cause instanceof Error ? cause.message : 'Could not load bookings.'
     } finally {
-      loading.value = false
+      if (session === currentSession) loading.value = false
+    }
+  }
+
+  async function loadSchedule(date: string, refresh = false) {
+    if (!date || !auth.user) return
+    const previous = scheduleRequests.get(date)
+    if (previous && !refresh) return
+    previous?.abort()
+    const controller = new AbortController()
+    scheduleRequests.set(date, controller)
+    const currentSession = session
+    scheduleLoading.value[date] = true
+    scheduleErrors.value[date] = ''
+    try {
+      const slots = await api.schedule(date, controller.signal)
+      if (session === currentSession && !controller.signal.aborted) schedules.value[date] = slots
+    } catch (cause) {
+      if (session === currentSession && !controller.signal.aborted) {
+        scheduleErrors.value[date] = cause instanceof Error ? cause.message : 'Could not load room availability.'
+      }
+    } finally {
+      if (scheduleRequests.get(date) === controller) {
+        scheduleRequests.delete(date)
+        scheduleLoading.value[date] = false
+      }
     }
   }
 
   async function create(input: BookingInput): Promise<Booking> {
     if (!auth.user) throw new Error('Sign in first.')
-    const booking: Booking = {
-      ...input,
-      id: crypto.randomUUID(),
-      organizerId: auth.user.id,
-      organizerName: auth.user.name,
-      status: 'CONFIRMED',
-      tone: pickTone(input.title),
+    const currentSession = session
+    const created = await api.createBooking(input)
+    if (session === currentSession) {
+      bookings.value.unshift(created)
+      await loadSchedule(created.date, true)
     }
-    const created = await api.createBooking(booking)
-    bookings.value.push(created)
     return created
   }
 
-  async function update(id: string, action: 'cancel' | 'issueKey' | 'returnKey') {
+  async function update(id: string, action: BookingAction) {
     if (!auth.user) throw new Error('Sign in first.')
-    const updated = await api.updateBooking(id, action, auth.user)
+    const currentSession = session
+    const updated = await api.updateBooking(id, action)
+    if (session !== currentSession) return
     const index = bookings.value.findIndex((b) => b.id === id)
-    if (index !== -1) bookings.value[index] = updated
+    if (index !== -1) bookings.value[index] = { ...updated, organizerName: updated.organizerName || bookings.value[index].organizerName }
+    await loadSchedule(updated.date, true)
+    if (updated.endDate && updated.endDate !== updated.date) await loadSchedule(updated.endDate, true)
+  }
+
+  function clear() {
+    session++
+    for (const controller of scheduleRequests.values()) controller.abort()
+    scheduleRequests.clear()
+    bookings.value = []
+    loading.value = false
+    error.value = ''
+    schedules.value = {}
+    scheduleErrors.value = {}
+    scheduleLoading.value = {}
   }
 
   return {
     bookings, loading, error, selectedDate, mine, myToday, myUpcoming, availabilityToday,
-    forRoomOnDate, roomsForSlot, load, create,
-    update,
+    forRoomOnDate, isFree, roomsForSlot, load, create, update, clear,
+    loadSchedule, hasSchedule, scheduleErrors, scheduleLoading,
   }
 })

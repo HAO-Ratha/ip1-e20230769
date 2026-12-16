@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import RoomPhoto from '@/components/RoomPhoto.vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronDown, Layers, Users } from 'lucide-vue-next'
 import DateNavigator from '@/components/DateNavigator.vue'
+import LoadFeedback from '@/components/LoadFeedback.vue'
 import { useBookingsStore } from '@/stores/bookings'
 import { useRoomsStore } from '@/stores/rooms'
-import type { Booking } from '@/types'
+import type { BusySlot } from '@/api'
 import { DAY_END, DAY_START, nowMinutes, toHHmm, toMinutes, todayISO } from '@/utils/time'
 
 const SPAN = DAY_END - DAY_START
 const bookings = useBookingsStore()
 const rooms = useRoomsStore()
+watch(() => bookings.selectedDate, (date) => { void bookings.loadSchedule(date) }, { immediate: true })
 const tab = ref<'schedule' | 'list'>('schedule')
 const hours = Array.from({ length: 11 }, (_, i) => ({ label: `${String(8 + i).padStart(2, '0')}:00`, left: i * 10 }))
 
@@ -24,7 +26,7 @@ const nowPct = computed(() =>
     ? (now.value - DAY_START) / SPAN : null,
 )
 
-function blockStyle(b: Booking) {
+function blockStyle(b: BusySlot) {
   const s = Math.max(toMinutes(b.start), DAY_START)
   const e = Math.min(toMinutes(b.end), DAY_END)
   return { left: `${((s - DAY_START) / SPAN) * 100}%`, width: `${((e - s) / SPAN) * 100}%` }
@@ -60,7 +62,10 @@ const inUseNow = (roomId: string) =>
         </div>
       </div>
 
-      <div class="tl">
+      <LoadFeedback v-if="bookings.scheduleLoading[bookings.selectedDate] || bookings.scheduleErrors[bookings.selectedDate]"
+        :loading="bookings.scheduleLoading[bookings.selectedDate]" :error="bookings.scheduleErrors[bookings.selectedDate]"
+        label="Loading room schedule…" @retry="bookings.loadSchedule(bookings.selectedDate)" />
+      <div v-else class="tl">
         <div class="row head">
           <div class="room-h">Meeting Room</div>
           <div class="hours">
@@ -76,10 +81,9 @@ const inUseNow = (roomId: string) =>
               <div><strong>{{ room.name }}</strong><p class="muted"><Users :size="14" /> {{ room.capacity }}</p></div>
             </div>
             <div class="track">
-              <div v-for="b in bookings.forRoomOnDate(room.id, bookings.selectedDate)" :key="b.id"
-                class="blk" :class="`tone-${b.tone}`" :style="blockStyle(b)"
-                :title="`${b.title} · ${b.organizerName}${b.status === 'KEY_ISSUED' ? ' (key issued)' : ''}`">
-                <strong>{{ b.title }}</strong><span>{{ b.start }} – {{ b.end }}</span>
+              <div v-for="b in bookings.forRoomOnDate(room.id, bookings.selectedDate).filter(slot => toMinutes(slot.start) < DAY_END && toMinutes(slot.end) > DAY_START)"
+                :key="b.start + b.end" class="blk tone-blue" :style="blockStyle(b)">
+                <strong>Reserved</strong><span>{{ b.start }} – {{ b.end }}</span>
               </div>
             </div>
           </div>
@@ -95,7 +99,7 @@ const inUseNow = (roomId: string) =>
           <strong>{{ room.name }}</strong>
           <p class="muted">{{ room.floor }} · {{ room.capacity }} seats · {{ room.amenities.join(', ') }}</p>
         </div>
-        <span class="badge" :class="inUseNow(room.id) ? 'badge-pending' : 'badge-confirmed'">{{ inUseNow(room.id) ? 'In use' : 'Free now' }}</span>
+        <span v-if="bookings.hasSchedule(todayISO())" class="badge" :class="inUseNow(room.id) ? 'badge-pending' : 'badge-confirmed'">{{ inUseNow(room.id) ? 'In use' : 'Free now' }}</span>
       </li>
     </ul>
   </section>

@@ -9,6 +9,10 @@
 GET {{base}}/rooms
 X-Demo-User: {{user}}
 
+### Read busy time ranges without booking details
+GET {{base}}/rooms/schedule?startTime={{start}}&endTime={{end}}
+X-Demo-User: {{user}}
+
 ### Create a room
 # @name newRoom
 POST {{base}}/rooms

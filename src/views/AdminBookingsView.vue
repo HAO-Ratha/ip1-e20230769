@@ -17,7 +17,10 @@ const shown = computed(() => bookings.bookings
   .sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start)))
 
 let timer: ReturnType<typeof setInterval>
-onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 1000) })
+onMounted(() => {
+  void bookings.load()
+  timer = setInterval(() => { now.value = Date.now() }, 1000)
+})
 onUnmounted(() => clearInterval(timer))
 
 async function update(id: string, action: 'issueKey' | 'returnKey' | 'cancel') {

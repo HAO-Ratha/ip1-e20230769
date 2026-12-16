@@ -21,6 +21,9 @@ class JsonErrorFilter implements ExceptionFilter {
 }
 
 export function configureApp(app: INestApplication): void {
+  const origins = (process.env.CORS_ORIGINS ?? '').split(',').map(origin => origin.trim()).filter(Boolean);
+  app.enableCors({ origin: origins });
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
   app.useGlobalPipes(new ValidationPipe({
     transform: true,
     whitelist: true,

@@ -33,8 +33,8 @@ erDiagram
     timestamptz startTime
     timestamptz endTime
     status status
-    timestamptz keyIssuedAt
-    timestamptz returnedAt
+    timestamptz key_issued_at
+    timestamptz returned_at
     timestamptz createdAt
     timestamptz updatedAt
   }

@@ -23,3 +23,12 @@ An individual component holds state such as the header menu, the administrator p
 A room can host many bookings over time, and a single booking reserves one room. The booking stores the room ID as a required foreign key, along with the owner, time period and key lifecycle. This keeps reservations for a room easy to query and gives PostgreSQL a room key for checking overlaps. For example, one room can have a 10:00 booking followed by an 11:00 booking, each with its own organizer and status. A user can similarly own many bookings, with a required user ID on every booking.
 
 See the [ERD](docs/ERD.md) and [API contract](docs/API.md).
+
+## Check 4 integration practice
+
+1. **0:00–0:35** Open Rooms as Pisey. Show that the room list and busy time ranges load from the backend.
+2. **0:35–1:25** Choose a room, select a free time, confirm the booking and open My Bookings. Refresh to show that the record is still there.
+3. **1:25–2:20** Switch to the Administrator profile and open Bookings & Keys. Return a seeded outstanding key and show the resulting Completed status. If demonstrating issue as well, prepare a confirmed booking within its 15-minute handover window.
+4. **2:20–3:00** Restart the backend, reload My Bookings and show the persisted record. Point to `VITE_API_URL` and the centralized client.
+
+The browser stores the selected demo profile ID in local storage. This is a fixture identifier, not a credential. The token-storage explanation and the week 9 security checklist belong to the authentication review. The live practice presentation is pending.

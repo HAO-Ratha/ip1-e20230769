@@ -20,6 +20,9 @@
 - **Proposal data model** — Use an inline Mermaid ER diagram for the three SRS entities. Every booking references a user and a room. Each of those records can have zero or more bookings.
 - **Check 2 frontend** — Use one local JSON fixture request for rooms and bookings, and keep successful changes in the shared mock service and Pinia state for the browser session. Show load failures with retry controls on the booking and room screens.
 - **Check 2 booking and navigation** — Let users select both start and end times and show the SRS messages on the relevant field. Show occupied results as unavailable, provide a room detail route by ID, and use a dedicated 404 view.
+- **Stitch frontend alignment** — Use the supplied wireframes for page layouts, the top and bottom navigation, and the room-first wizard. Keep the dashboard's time-first quick search as an alternate entry to the same booking draft. Preserve sign-in, overlap validation, cancellation, and administrator key rules.
+- **Stitch background and booking actions** — Use a locally generated campus photo because the export's photo requires Google sign-in. Keep ended bookings visible in a Past tab when they have no completed or cancelled status. The wireframe's Modify action remains a booking-edit decision under US-05 and BR-11.
+- **Admin navigation** — Give Bookings & Keys the third primary slot for administrators because it serves booking management and key handover under FR-11, FR-17, and FR-18. Keep Reports and the admin's personal bookings in the account menu under the SPEC's role permissions.
 
 ## 2026-12-15 · M2 / Check 3 backend
 
@@ -28,3 +31,11 @@
 - Serialize demo writes in memory and use a PostgreSQL transaction-scoped advisory lock plus a database exclusion constraint in persistent mode. Adjacent bookings are valid because their time ranges are half-open.
 - Use the explicit BR-11 list of edit rules. For BR-14, an overdue key blocks new bookings by its holder. The room remains governed by scheduled overlap until the physical-access policy is confirmed.
 - Use a fixture identity header on a loopback server while JWT and password authentication await Check 5.
+
+## Check 4 database and frontend integration
+
+- Follow the user's checkpoint decision. Ship the Prisma and Vue integration as Check 4 and hold authentication for Check 5 after review.
+- Use PostgreSQL for normal app startup. Keep the memory implementation available explicitly for Check 3 compatibility and repeatable HTTP tests.
+- Preserve the time-based room views using a bounded schedule endpoint that provides room IDs and busy ranges. Booking titles and organizers stay in the existing own-bookings and administrator endpoints.
+- Preserve existing timestamp values by renaming database columns in a new migration. Prisma and the JSON API retain camelCase property names.
+- Use the campus UTC+07:00 calendar in the frontend, matching the backend date filter and storing instants in UTC.

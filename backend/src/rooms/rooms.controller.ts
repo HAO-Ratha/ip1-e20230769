@@ -11,6 +11,11 @@ export class RoomsController {
     return this.rooms.list(actor, query);
   }
 
+  @Get('schedule')
+  schedule(@Headers('x-demo-user') actor: string | undefined, @Query() query: AvailabilityQuery) {
+    return this.rooms.schedule(actor, query);
+  }
+
   @Get(':id')
   get(@Headers('x-demo-user') actor: string | undefined, @Param('id') id: string) {
     return this.rooms.get(actor, id);

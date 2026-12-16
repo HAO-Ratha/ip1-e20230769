@@ -36,6 +36,14 @@ Check 1 uses the existing typed frontend fixtures. Browser checks cover the demo
 
 Explain-back files are `src/router/index.ts`, `src/stores/bookings.ts`, and `src/views/BookRoomView.vue`.
 
+### Stitch wireframe alignment
+
+- [x] Match the supplied Stitch layouts for Sign in, Rooms, Book a Room, and My Bookings. Use desktop top navigation and a fixed mobile navigation bar.
+- [x] Verify the four screens and booking flow at 360 px, 768 px, and 1440 px. Verify the dashboard search, 404, and mobile administrator key actions.
+- [x] Run ESLint, the production build, and the seven mock booking tests.
+- [x] Verify Bookings & Keys as the admin's primary tab, with Reports and personal bookings in the account menu. Verify the campus navigation and admin route guards at 360 px and 1440 px.
+- [ ] Review the booking-edit rules in US-05 and BR-11 for the wireframe's Modify action.
+
 ## Check 3 — frontend work
 
 - [x] User directed work to advance past Check 2. The production build was verified locally. The Check 2 review document, dedicated room-detail route, and 404 page were not present in the inspected worktree.
@@ -73,3 +81,17 @@ The timeline retains its own horizontal scrolling. For the phone layout changes,
 - [ ] Compare the API document with the standalone Appendix B template when it is available. The current document uses SRS v1.1 §10.
 
 Final backend evidence is 13 passing HTTP tests and a successful TypeScript build. To explain the implementation, use `backend/src/bookings/booking-rules.ts`, `backend/src/bookings/bookings.service.ts`, and `backend/prisma/schema.prisma`.
+
+## Check 4 database and frontend integration
+
+- [x] Use Prisma and PostgreSQL by default. Migrate User, Room, and Booking, including the `key_issued_at` and `returned_at` columns, and run the seed.
+- [x] Verify a persisted reservation after API restart and concurrent overlap protection on the dedicated test database.
+- [x] Replace the browser fixtures with one `src/api/` client configured by `VITE_API_URL`. Display JSON API messages and a readable connection error.
+- [x] Configure the loopback API, allowed CORS origins, and database connection through environment variables. Document setup and dedicated test configuration in the README and environment examples.
+- [x] Verify the API in memory and PostgreSQL. The final run passed 17 HTTP tests. Frontend lint, build and all seven booking-rule tests passed.
+- [x] Verify Chrome booking creation, My Bookings after reload, the demo administrator route guard and key return, and the API connection error with a successful retry.
+- [ ] Hold Check 4 review and present the three-minute practice demo.
+
+Check 5 covers registration, password hashing, JWT authentication, and the corresponding security checklist and token-storage explanation. Check 4 exercises roles through the seeded local demo profiles.
+
+Explain-back files are `src/api/index.ts`, `backend/src/data/store.ts`, and `backend/prisma/schema.prisma`.

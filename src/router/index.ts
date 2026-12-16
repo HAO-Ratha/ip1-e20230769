@@ -26,8 +26,8 @@ router.beforeEach((to) => {
   const auth = useAuthStore()
   if (!to.meta.public && !auth.isAuthenticated) return { name: 'login', query: { next: to.fullPath } }
   if (to.meta.admin && auth.user?.role !== 'ADMIN') return { name: 'dashboard' }
-  if (to.name === 'login' && auth.isAuthenticated) return { name: 'dashboard' }
+  if (to.name === 'login' && auth.isAuthenticated) return { name: 'rooms' }
 })
-router.afterEach((to) => { document.title = `${to.meta.title ?? 'Meeting Room Booking'} · GIC` })
+router.afterEach((to) => { document.title = `${to.meta.title ?? 'Rooms'} · Campus Booking` })
 
 export default router
