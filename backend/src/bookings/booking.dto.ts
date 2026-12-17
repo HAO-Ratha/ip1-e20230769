@@ -34,6 +34,11 @@ export class ListBookingsQuery extends PageQuery {
   status?: BookingStatus;
 }
 
+export class ListPersonalBookingsQuery extends ListBookingsQuery {
+  @IsOptional() @IsIn(['upcoming', 'past'])
+  period?: 'upcoming' | 'past';
+}
+
 export class ListAdminBookingsQuery extends ListBookingsQuery {
   @IsOptional() @IsString()
   roomId?: string;

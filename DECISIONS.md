@@ -46,3 +46,9 @@
 - Keep the password hash column nullable during migration so Check 4 fixtures and history remain intact. A profile without a hash cannot sign in. The seed fills missing fixture hashes without resetting existing credentials.
 - Use the existing service-level role and ownership checks after the global JWT guard. Include the administrator statistics route in the guard verification.
 - Keep M4 feature-complete sign-off open at the Check 5 review gate.
+
+## Check 6 search and verification
+
+- Apply availability, capacity, room, date, status and overdue filters before paginating. Keep list options in the route query and reset the page when a filter changes.
+- Keep HTTP tests in the existing Node and Supertest suite. Vitest covers Vue behavior. CI makes the test-database URL mandatory for the HTTP test command.
+- Isolate the scale seed and outage demonstration from the development database. Verify failure by interrupting a booking blocked on the existing database write lock, then check availability before retrying.

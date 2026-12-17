@@ -64,7 +64,7 @@ export const useBookingsStore = defineStore('bookings', () => {
     loading.value = true
     error.value = ''
     try {
-      const rows = await api.listBookings(auth.user.role === 'ADMIN')
+      const rows = await api.listPersonalBookings()
       if (session === currentSession) bookings.value = rows
     } catch (cause) {
       if (session === currentSession) error.value = cause instanceof Error ? cause.message : 'Could not load bookings.'

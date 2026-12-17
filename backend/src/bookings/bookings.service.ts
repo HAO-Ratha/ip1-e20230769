@@ -6,7 +6,7 @@ import { paginate } from '../common/query.dto.js';
 import { Store } from '../data/store.js';
 import type { Tables } from '../data/store.js';
 import type { Booking } from '../generated/prisma/client.js';
-import type { CreateBookingDto, ListAdminBookingsQuery, ListBookingsQuery, UpdateBookingDto } from './booking.dto.js';
+import type { CreateBookingDto, ListAdminBookingsQuery, ListBookingsQuery, ListPersonalBookingsQuery, UpdateBookingDto } from './booking.dto.js';
 import { canIssueKey, isOverdue, overlaps, validateTime } from './booking-rules.js';
 
 type BookingAction = 'cancel' | 'issue-key' | 'return-key';
@@ -15,12 +15,15 @@ type BookingAction = 'cancel' | 'issue-key' | 'return-key';
 export class BookingsService {
   constructor(private readonly store: Store, private readonly clock: Clock) {}
 
-  async listMine(actor: string | undefined, query: ListBookingsQuery) {
+  async listMine(actor: string | undefined, query: ListPersonalBookingsQuery) {
     const user = await requireActor(this.store.tables, actor);
+    const now = this.clock.now();
     const rows = (await this.store.tables.bookings.list()).filter(booking =>
-      booking.userId === user.id && (!query.status || booking.status === query.status),
+      booking.userId === user.id && (!query.status || booking.status === query.status) &&
+      (!query.period || ((booking.status === 'CONFIRMED' || booking.status === 'KEY_ISSUED') &&
+        (query.period === 'upcoming' ? booking.endTime > now : booking.endTime <= now))),
     );
-    return this.listResponse(rows, query, this.clock.now());
+    return this.listResponse(rows, query, now);
   }
 
   async listForAdmin(actor: string | undefined, query: ListAdminBookingsQuery) {

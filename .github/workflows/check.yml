@@ -1,0 +1,51 @@
+name: Project checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: campus_booking_test
+          POSTGRES_USER: booking
+          POSTGRES_PASSWORD: ci-local-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U booking -d campus_booking_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://booking:ci-local-only@localhost:5432/campus_booking_test
+      TEST_DATABASE_URL: postgresql://booking:ci-local-only@localhost:5432/campus_booking_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:unit
+      - run: node --test tests/booking-rules.test.mjs
+      - run: npm ci
+        working-directory: backend
+      - run: npm run generate
+        working-directory: backend
+      - run: npm run db:deploy
+        working-directory: backend
+      - run: npm run test:e2e
+        working-directory: backend

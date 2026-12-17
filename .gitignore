@@ -12,6 +12,8 @@ dist/
 !/docs/API.md
 !/docs/ERD.md
 !/docs/TRACEABILITY.md
+!/docs/TEST_PLAN.md
+!/docs/SECURITY_CHECKLIST.md
 !/docs/wireframes/
 /.agents
 /START_CODEX.md

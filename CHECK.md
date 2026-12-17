@@ -108,3 +108,16 @@ Explain-back files are `src/api/index.ts`, `backend/src/data/store.ts`, and `bac
 Review found five high-severity npm audit entries in the Prisma dependency chain. They remain open. The official week 9 checklist template was unavailable in the project files. The Check 5 verification covered the SRS authentication and authorization requirements.
 
 Explain-back files are `backend/src/auth/auth.ts`, `backend/src/bookings/bookings.service.ts`, and `src/stores/auth.ts`.
+
+## Check 6 search and verification
+
+- [x] Room search and availability, personal booking status, and admin room/date/status/overdue filters run before pagination. Vue preserves the current query in the URL.
+- [x] Dedicated PostgreSQL HTTP tests verify booking and overlap, return-key behavior, 401/403 and ownership 404, pagination boundaries and two-instance concurrency. All 23 tests passed across memory and PostgreSQL.
+- [x] Five Vitest tests verify Vue list controls, URL filter/page state, booking form duration validation, and conditional cancellation.
+- [x] Frontend lint, production build, and seven booking-rule tests passed. Chrome verified navigation and filters on the three paginated screens.
+- [x] The scale seed wrote 1,000 rooms and 10,000 bookings. Final list timings were 193 ms for rooms, 201 ms for personal bookings, and 164 ms for admin bookings with 50 rows per page.
+- [x] Two API processes shared a JWT and returned one 201 and one 409 on simultaneous overlap. Interrupting an active booking transaction returned a JSON 500. After restart the slot was free and retry returned 201.
+- [x] Added the test plan, security checklist and GitHub Actions workflow. The hosted workflow run is pending publication.
+- [ ] Human review.
+
+Explain-back files are `src/utils/usePagedList.ts`, `backend/tests/api.test.mjs`, and `backend/tests/check6-demo.mjs`.

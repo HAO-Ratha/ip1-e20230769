@@ -1,7 +1,8 @@
 import type { Booking, BookingInput, Room, Tone, User } from '@/types'
 import { campusInstant, campusSlot, shiftDate } from '@/utils/time'
 
-type Page<T> = { data: T[]; total: number }
+export type Page<T> = { data: T[]; total: number; page: number; limit: number }
+export type ListQuery = Record<string, string>
 type FieldError = { field: string; message: string }
 type RequestOptions = { method?: string; body?: object; signal?: AbortSignal; anonymous?: boolean }
 
@@ -55,7 +56,14 @@ async function listAll<T>(path: string): Promise<T[]> {
   }
 }
 
+function listPage<T>(path: string, query: ListQuery, signal: AbortSignal) {
+  return request<Page<T>>(`${path}?${new URLSearchParams(query)}`, { signal })
+}
+
 type ApiRoom = { id: string; name: string; capacity: number; location: string; facilities: string[] }
+function toRoom({ location, facilities, ...room }: ApiRoom): Room {
+  return { ...room, floor: location, amenities: facilities }
+}
 type ApiBooking = {
   id: string; roomId: string; title: string; userId: string; organizerName?: string
   startTime: string; endTime: string; status: Booking['status']
@@ -87,11 +95,18 @@ export const api = {
     )
   },
   async listRooms(): Promise<Room[]> {
-    const rooms = await listAll<ApiRoom>('/rooms')
-    return rooms.map(({ location, facilities, ...room }) => ({ ...room, floor: location, amenities: facilities }))
+    return (await listAll<ApiRoom>('/rooms')).map(toRoom)
   },
-  async listBookings(admin: boolean) {
-    return (await listAll<ApiBooking>(admin ? '/admin/bookings' : '/bookings/me')).map(toBooking)
+  async roomsPage(query: ListQuery, signal: AbortSignal) {
+    const result = await listPage<ApiRoom>('/rooms', query, signal)
+    return { ...result, data: result.data.map(toRoom) }
+  },
+  async bookingsPage(admin: boolean, query: ListQuery, signal: AbortSignal) {
+    const result = await listPage<ApiBooking>(admin ? '/admin/bookings' : '/bookings/me', query, signal)
+    return { ...result, data: result.data.map(toBooking) }
+  },
+  async listPersonalBookings() {
+    return (await listAll<ApiBooking>('/bookings/me')).map(toBooking)
   },
   async schedule(date: string, signal?: AbortSignal): Promise<BusySlot[]> {
     const startTime = campusInstant(date, '00:00').toISOString()

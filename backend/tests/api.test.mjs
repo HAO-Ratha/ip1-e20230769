@@ -115,6 +115,31 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       await actor(http.post('/users'), 'admin').send({ name: 'Person', email: 'invalid' }).expect(400);
     });
 
+    test('applies room and booking filters before paging and validates the limits', async () => {
+      const rooms = await actor(http.get('/rooms?search=building&minCapacity=12&limit=1')).expect(200);
+      assert.equal(rooms.body.total, 2);
+      assert.equal(rooms.body.data.length, 1);
+      assert.equal(rooms.body.data[0].name, 'Mekong Room');
+      const end = await actor(http.get('/rooms?search=building&minCapacity=12&limit=1&page=3')).expect(200);
+      assert.deepEqual(end.body, { data: [], total: 2, page: 3, limit: 1 });
+      const first = await actor(http.post('/bookings')).send(body()).expect(201);
+      await actor(http.post('/bookings')).send({ ...body(), roomId: 'r2' }).expect(201);
+      const own = await actor(http.get('/bookings/me?status=CONFIRMED&limit=1')).expect(200);
+      assert.equal(own.body.total, 2);
+      assert.equal(own.body.data.length, 1);
+      const admin = await actor(http.get('/admin/bookings'), 'admin')
+        .query({ roomId: 'r1', date: '2032-05-05', status: 'CONFIRMED', overdue: false }).expect(200);
+      assert.deepEqual(admin.body.data.map(row => row.id), [first.body.id]);
+      const free = await actor(http.get('/rooms')).query({ ...slot(60, 120), limit: 1 }).expect(200);
+      assert.ok(!free.body.data.some(row => row.id === 'r1' || row.id === 'r2'));
+      for (const [path, identity] of [['/rooms', 'pisey'], ['/bookings/me', 'pisey'], ['/admin/bookings', 'admin']]) {
+        await actor(http.get(path).query({ page: 0 }), identity).expect(400);
+        await actor(http.get(path).query({ limit: 51 }), identity).expect(400);
+      }
+      await actor(http.get('/bookings/me?status=UNKNOWN')).expect(400);
+      await actor(http.get('/admin/bookings?status=UNKNOWN'), 'admin').expect(400);
+    });
+
     test('creates, reads, updates and deactivates users and rooms', async () => {
       const person = await actor(http.post('/users'), 'admin')
         .send({ name: 'Person', email: 'person@example.test' }).expect(201);

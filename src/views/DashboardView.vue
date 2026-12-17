@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import BookPanel from '@/components/BookPanel.vue'
 import DateNavigator from '@/components/DateNavigator.vue'
 import RoomSchedule from '@/components/RoomSchedule.vue'
@@ -10,6 +10,7 @@ import { useBookingsStore } from '@/stores/bookings'
 
 const auth = useAuthStore()
 const bookings = useBookingsStore()
+onMounted(() => { void bookings.load() })
 const greeting = computed(() => {
   const h = new Date().getHours()
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'

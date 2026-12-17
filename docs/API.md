@@ -17,7 +17,7 @@ This contract follows Campus Booking SRS v1.1 §10. Check 4 uses PostgreSQL thro
 
 | Method and path | Role and input | Success |
 | --- | --- | --- |
-| `GET /rooms` | Any active user. Optional `search`, `minCapacity`, `page`, `limit` | 200 active room list, sorted by name |
+| `GET /rooms` | Any active user. Optional `search`, `minCapacity`, `location`, `facility`, `page`, `limit`, and a paired `startTime` and `endTime` to filter by availability | 200 active room list, sorted by name |
 | `GET /rooms/:id` | Any active user. Inactive room details are admin-only | 200 Room |
 | `GET /rooms/:id/availability` | Any active user. Required `startTime` and `endTime` query parameters | 200 `{ "available": true }` or false |
 | `GET /rooms/schedule` | Any active user. Required `startTime` and `endTime`, up to 24 hours apart | 200 Array of busy intervals with `roomId`, `startTime`, and `endTime` |
@@ -38,7 +38,7 @@ The Room response adds `id`, `isActive`, `createdAt`, and `updatedAt`.
 | Method and path | Role and input | Success |
 | --- | --- | --- |
 | `POST /bookings` | Any active user. Create Booking body | 201 confirmed Booking |
-| `GET /bookings/me` | Own bookings. Optional `status`, `page`, `limit` | 200 Booking list, newest start time first |
+| `GET /bookings/me` | Own bookings. Optional `status`, `period` (`upcoming` or `past` active bookings), `page`, `limit` | 200 Booking list, newest start time first |
 | `GET /bookings/:id` | Owner or admin | 200 Booking |
 | `PATCH /bookings/:id` | Owner of an upcoming confirmed booking. Optional `title`, `startTime`, `endTime` | 200 Booking |
 | `PATCH /bookings/:id/cancel` | Upcoming confirmed booking owner, or admin of any confirmed booking | 200 cancelled Booking |

@@ -1,42 +1,40 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { CheckCircle2, CalendarPlus, Clock, XCircle } from 'lucide-vue-next'
+import { api } from '@/api'
+import BookingStatusFilter from '@/components/BookingStatusFilter.vue'
+import ListPagination from '@/components/ListPagination.vue'
+import { usePagedList } from '@/utils/usePagedList'
 import LoadFeedback from '@/components/LoadFeedback.vue'
-import { bookingLabels, bookingTime, canCancel } from '@/services/bookingRules'
+import { bookingLabels, canCancel } from '@/services/bookingRules'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
 import { useRoomsStore } from '@/stores/rooms'
 import type { Booking } from '@/types'
 import { formatDate } from '@/utils/time'
 
-type StatusGroup = 'upcoming' | 'completed' | 'cancelled' | 'past'
 const auth = useAuthStore()
 const bookings = useBookingsStore()
 const rooms = useRoomsStore()
 const now = ref(Date.now())
-const activeTab = ref<StatusGroup>('upcoming')
 const targetBooking = ref<Booking>()
 const dialog = ref<HTMLDialogElement>()
 const error = ref('')
 const saving = ref(false)
 
-const groups = computed(() => {
-  const list: Record<StatusGroup, Booking[]> = { upcoming: [], completed: [], cancelled: [], past: [] }
-  for (const booking of bookings.mine) {
-    if (booking.status === 'COMPLETED') list.completed.push(booking)
-    else if (booking.status === 'CANCELLED') list.cancelled.push(booking)
-    else if (bookingTime(booking.endDate ?? booking.date, booking.end) <= now.value) list.past.push(booking)
-    else list.upcoming.push(booking)
-  }
-  return list
+const { query, result, loading, error: listError, filter, go, reload } = usePagedList(
+  ['status', 'period'],
+  (values, signal) => api.bookingsPage(false, values, signal),
+)
+const status = computed({
+  get: () => query.value.status ?? '',
+  set: (value) => { void filter({ status: value || undefined }) },
 })
-const tabs = computed(() => ([
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'completed', label: 'Completed' },
-  { id: 'cancelled', label: 'Cancelled' },
-  { id: 'past', label: 'Past' },
-] as const).filter((tab) => tab.id !== 'past' || groups.value.past.length > 0))
-const shown = computed(() => groups.value[activeTab.value])
+const period = computed({
+  get: () => query.value.period ?? '',
+  set: (value) => { void filter({ period: value || undefined }) },
+})
+const shown = computed(() => result.value.data)
 
 let timer: ReturnType<typeof setInterval>
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 30_000) })
@@ -54,7 +52,7 @@ async function cancel() {
   error.value = ''
   try {
     await bookings.update(targetBooking.value.id, 'cancel')
-    activeTab.value = 'cancelled'
+    reload()
     dialog.value?.close()
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Could not cancel the booking.'
@@ -74,17 +72,21 @@ async function cancel() {
       <p class="page-sub">Manage your upcoming, completed, and cancelled reservations.</p>
     </header>
 
-    <LoadFeedback v-if="bookings.loading || rooms.loading || bookings.error || rooms.error"
-      :loading="bookings.loading || rooms.loading" :error="bookings.error || rooms.error" label="Loading bookings…"
-      @retry="bookings.load(); rooms.load()" />
+    <div class="tabs">
+      <BookingStatusFilter v-model="status" />
+      <label class="field">
+        <span>Booking period</span>
+        <select v-model="period" class="control">
+          <option value="">All dates</option>
+          <option value="upcoming">Upcoming active bookings</option>
+          <option value="past">Past active bookings</option>
+        </select>
+      </label>
+    </div>
+    <LoadFeedback v-if="loading || rooms.loading || listError || rooms.error"
+      :loading="loading || rooms.loading" :error="listError || rooms.error" label="Loading bookings…"
+      @retry="reload(); rooms.load()" />
     <template v-else>
-      <div class="tabs" role="group" aria-label="Booking status">
-        <button v-for="tab in tabs" :key="tab.id" class="btn" type="button" :class="{ 'btn-primary': activeTab === tab.id }"
-          :aria-pressed="activeTab === tab.id" @click="activeTab = tab.id">
-          {{ tab.label }} <span class="desktop-label">({{ groups[tab.id].length }})</span>
-        </button>
-      </div>
-
       <ul v-if="shown.length" class="booking-list" aria-label="My bookings">
         <li v-for="booking in shown" :key="booking.id" class="card booking-card">
           <div class="booking-body">
@@ -103,14 +105,15 @@ async function cancel() {
               · {{ formatDate(booking.date) }} · {{ booking.start }} – {{ booking.end }}
             </p>
           </div>
-          <button v-if="activeTab === 'upcoming' && auth.user && canCancel(booking, auth.user, now)"
+          <button v-if="auth.user && canCancel(booking, auth.user, now)"
             class="btn cancel-button" type="button" @click="requestCancel(booking)">Cancel booking</button>
         </li>
       </ul>
       <div v-else class="card empty">
-        <strong>{{ bookings.mine.length ? 'No bookings in this view' : 'No bookings yet' }}</strong>
+        <strong>No bookings match</strong>
         <RouterLink class="btn btn-primary" :to="{ name: 'rooms' }">Find a room</RouterLink>
       </div>
+      <ListPagination v-bind="result" @change="go" />
     </template>
 
     <dialog ref="dialog" class="card cancel-dialog" aria-labelledby="cancel-heading"

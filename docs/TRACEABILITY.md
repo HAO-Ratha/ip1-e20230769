@@ -29,3 +29,11 @@ Implementation paths without a prefix in the table are relative to `backend/src/
 | FR-01, FR-02, BR-01, TC-01, TC-02 | Registration and login return a signed JWT. The PostgreSQL test verifies that the stored credential is a bcrypt hash. |
 | BR-07, TC-12, TC-15, TC-21, TC-24 | The bearer guard verifies tokens. Service checks enforce roles and ownership, including both key actions and admin statistics. |
 | FR-16 | Vue Router uses the Pinia authentication state. The shared API client attaches the bearer token. |
+
+## Check 6 verification
+
+| SRS area | Evidence |
+| --- | --- |
+| FR-15, AC13–AC14, TC-17–TC-18 | API applies search and filters before pagination. The Vue lists send URL query parameters via the shared API client. HTTP and Vue component tests cover limits, empty pages, navigation and filter state. |
+| TC-22–TC-23 | Vitest covers rejecting an invalid booking duration and offering cancellation only for an eligible booking. |
+| T-01–T-08, TC-28–TC-32 | The test plan describes the isolated scale, two-process concurrency and PostgreSQL interruption demonstration. The checkpoint log records measured timings and recovery results. |

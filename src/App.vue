@@ -20,7 +20,7 @@ watch(
   (id, previousId) => {
     bookings.clear()
     flow.reset()
-    if (id) void Promise.all([rooms.load(), bookings.load(), bookings.loadSchedule(todayISO())])
+    if (id) void Promise.all([rooms.load(), bookings.loadSchedule(todayISO())])
     else if (previousId && !route.meta.public) void router.replace({ name: 'login' })
   },
   { immediate: true },

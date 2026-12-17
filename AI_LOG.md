@@ -172,3 +172,11 @@ Read the role and guard sections of `docs/SPEC.md` and SRS v1.1 §§4.2 and 5.3.
 - Ran `npm.cmd run db:deploy` on the isolated development and dedicated test databases, then seeded the development account hashes using temporary environment values. `npm.cmd test` passed all 21 API tests in memory and PostgreSQL.
 - Fixed a lint error in the login redirect expression. Final `npm.cmd run lint`, `npm.cmd run build` and `node --test tests/booking-rules.test.mjs` passed. A headless Chrome smoke test verified registration, account navigation, wrong-password feedback, sign-out and the sign-in requirement after refresh.
 - `npm.cmd audit --omit=dev --json` reported five high-severity entries in the Prisma dependency chain. No dependency upgrade was forced.
+
+## Check 6 search and verification
+
+- Reviewed SRS §§5.4, 7.6 and 12. Implemented URL-backed list filters and paging, added API pagination assertions, Vue component tests, and a GitHub Actions workflow.
+- Ran `npm.cmd run test:e2e` with dedicated PostgreSQL on port 55436. All 23 HTTP tests passed. Ran migrations on both the test and scale databases.
+- Ran `npm.cmd run db:seed`, `npm.cmd run db:seed:scale`, and `npm.cmd run check:transparency` against the isolated scale database. The seed counted the requested 1,000 rooms and 10,000 bookings. The final run recorded 193, 201, and 164 ms for the respective 50-row endpoints, one successful reservation in a two-process race, and a successful retry after interruption and recovery.
+- Updated the initial test dependencies after npm reported high and critical findings. Vitest 4 passed five component tests after limiting its discovery to Vue test files. The full frontend dependency install reports six moderate audit entries. The backend production scan still reports the five high-severity Prisma-chain entries. The frontend production scan reported zero findings.
+- Ran `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run test:unit`, and `node --test tests/booking-rules.test.mjs` successfully. The Chrome harness initially could not bind API port 3306. On port 3376 it verified room pagination from a bookmarked URL, search resetting the page, personal status and page navigation, and the administrator status and overdue filters.

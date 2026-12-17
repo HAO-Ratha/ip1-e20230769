@@ -1,6 +1,6 @@
 import { ActorId } from '../auth/auth.js';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { CreateBookingDto, ListAdminBookingsQuery, ListBookingsQuery, UpdateBookingDto } from './booking.dto.js';
+import { CreateBookingDto, ListAdminBookingsQuery, ListPersonalBookingsQuery, UpdateBookingDto } from './booking.dto.js';
 import { BookingsService } from './bookings.service.js';
 
 @Controller()
@@ -8,7 +8,7 @@ export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
 
   @Get('bookings/me')
-  list(@ActorId() actor: string | undefined, @Query() query: ListBookingsQuery) {
+  list(@ActorId() actor: string | undefined, @Query() query: ListPersonalBookingsQuery) {
     return this.bookings.listMine(actor, query);
   }
 

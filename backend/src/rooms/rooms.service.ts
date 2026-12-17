@@ -17,11 +17,22 @@ export class RoomsService {
     const { tables } = this.store;
     await requireActor(tables, actor);
     const search = query.search?.trim().toLowerCase() ?? '';
+    const start = query.startTime ? new Date(query.startTime) : undefined;
+    const end = query.endTime ? new Date(query.endTime) : undefined;
+    if ((start || end) && (!start || !end || end <= start)) {
+      throw fieldError('endTime', 'End time must be after start time');
+    }
+    const bookings = start && end ? await tables.bookings.list() : [];
+    const occupied = new Set(start && end
+      ? bookings.filter(booking => overlaps(booking, booking.roomId, start, end)).map(booking => booking.roomId)
+      : []);
     const rooms = (await tables.rooms.list()).filter(room =>
       room.isActive && room.capacity >= (query.minCapacity ?? 1) &&
+      (!query.location || room.location === query.location) &&
+      (!query.facility || room.facilities.includes(query.facility)) && !occupied.has(room.id) &&
       (room.name.toLowerCase().includes(search) || room.location.toLowerCase().includes(search)),
     );
-    return paginate(rooms.sort((a, b) => a.name.localeCompare(b.name)), query);
+    return paginate(rooms.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), query);
   }
 
   async get(actorId: string | undefined, id: string) {

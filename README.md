@@ -40,7 +40,7 @@ The Administrator profile opens **Bookings & Keys** from the main navigation and
 
 ## Checks
 
-Run `npm run lint`, `npm run build` and `node --test tests/booking-rules.test.mjs` from the repository root.
+Run `npm run lint`, `npm run build`, `npm run test:unit`, and `node --test tests/booking-rules.test.mjs` from the repository root.
 
 Copy `backend/.env.test.example` to `backend/.env.test` and set its URL to the dedicated `campus_booking_test` database. A new Compose volume creates that database on first start. Then run from `backend` in PowerShell.
 
@@ -48,11 +48,13 @@ Copy `backend/.env.test.example` to `backend/.env.test` and set its URL to the d
 $env:TEST_DATABASE_URL = (Get-Content .env.test | Where-Object { $_.StartsWith('TEST_DATABASE_URL=') }).Substring(18)
 $env:DATABASE_URL = $env:TEST_DATABASE_URL
 npm run db:deploy
-npm test
+npm run test:e2e
 Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL
 ```
 
 The HTTP tests reset records in the test database and verify restart persistence and concurrent booking protection. The root booking rules tests use the campus clock (UTC+07:00). For HTTP examples, set the base URL in `backend/requests.http`.
+
+See the [test plan](docs/TEST_PLAN.md) for the isolated scale and outage demonstration and the [security checklist](docs/SECURITY_CHECKLIST.md) for findings.
 
 ## Project map
 

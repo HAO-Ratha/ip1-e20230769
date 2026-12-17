@@ -1,24 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { api } from '@/api'
+import ListPagination from '@/components/ListPagination.vue'
+import { usePagedList } from '@/utils/usePagedList'
 import { CheckCircle2, Clock, DoorOpen, MapPin, Monitor, Search, SlidersHorizontal, Users, X } from 'lucide-vue-next'
 import LoadFeedback from '@/components/LoadFeedback.vue'
 import { useBookingsStore } from '@/stores/bookings'
 import { useRoomsStore } from '@/stores/rooms'
-import { CAPACITY_OPTIONS, END_OPTIONS, START_OPTIONS, campusSlot, toHHmm, toMinutes, todayISO } from '@/utils/time'
+import { CAPACITY_OPTIONS, END_OPTIONS, START_OPTIONS, campusInstant, campusSlot, toHHmm, toMinutes, todayISO } from '@/utils/time'
 
-const route = useRoute()
-const router = useRouter()
 const rooms = useRoomsStore()
 const bookings = useBookingsStore()
-const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const search = ref('')
 const mode = ref<'all' | 'now' | 'time'>('all')
 const date = ref(todayISO())
 const start = ref('10:00')
 const end = ref('11:00')
 const now = ref(new Date())
-const filters = ref({ capacity: 0, floor: '', facility: '' })
-const draft = ref({ ...filters.value })
+
+const draft = ref({ capacity: 0, floor: '', facility: '' })
 const dialog = ref<HTMLDialogElement>()
 const modes = [
   { id: 'all', label: 'All rooms', icon: undefined },
@@ -31,12 +31,35 @@ const scheduleLoading = computed(() => bookings.scheduleLoading[scheduleDate.val
 const scheduleError = computed(() => bookings.scheduleErrors[scheduleDate.value] ?? '')
 const floors = computed(() => Array.from(new Set(rooms.rooms.map((room) => room.floor))))
 const facilities = computed(() => Array.from(new Set(rooms.rooms.flatMap((room) => room.amenities))).sort())
-const hasFilters = computed(() => filters.value.capacity > 0 || !!filters.value.floor || !!filters.value.facility)
 const validTime = computed(() => !!date.value && toMinutes(end.value) > toMinutes(start.value))
+const { query, result, loading, error, filter, go, reload } = usePagedList(
+  ['search', 'minCapacity', 'location', 'facility', 'availability', 'date', 'start', 'end'],
+  (values, signal) => {
+    const { availability, date, start, end, ...server } = values
+    if (availability === 'now') {
+      const now = Date.now()
+      return api.roomsPage({ ...server, startTime: new Date(now).toISOString(), endTime: new Date(now + 1).toISOString() }, signal)
+    }
+    if (availability === 'time' && date && start && end) {
+      const from = campusInstant(date, start)
+      const to = campusInstant(date, end)
+      if (Number.isFinite(from.getTime()) && to > from) {
+        return api.roomsPage({ ...server, startTime: from.toISOString(), endTime: to.toISOString() }, signal)
+      }
+    }
+    return api.roomsPage(server, signal)
+  },
+)
+const filters = computed(() => ({ capacity: Number(query.value.minCapacity) || 0, floor: query.value.location ?? '', facility: query.value.facility ?? '' }))
+const hasFilters = computed(() => !!(filters.value.capacity || filters.value.floor || filters.value.facility))
 
-watch(() => route.query.q, (query) => {
-  search.value = typeof query === 'string' ? query : ''
-})
+watch(query, (values) => {
+  search.value = values.search ?? ''
+  mode.value = values.availability === 'now' || values.availability === 'time' ? values.availability : 'all'
+  date.value = values.date ?? todayISO()
+  start.value = values.start ?? '10:00'
+  end.value = values.end ?? '11:00'
+}, { immediate: true })
 watch(scheduleDate, (value) => { void bookings.loadSchedule(value) }, { immediate: true })
 
 let timer: ReturnType<typeof setInterval>
@@ -69,19 +92,20 @@ function roomStatus(roomId: string) {
     : { available: false, message: 'Next available at ' + toHHmm(nextFree) }
 }
 
-const shown = computed(() => {
-  const query = search.value.trim().toLowerCase()
-  return rooms.rooms
-    .filter((room) => !query || (room.name + ' ' + room.floor + ' ' + room.amenities.join(' ')).toLowerCase().includes(query))
-    .filter((room) => room.capacity >= filters.value.capacity &&
-      (!filters.value.floor || room.floor === filters.value.floor) &&
-      (!filters.value.facility || room.amenities.includes(filters.value.facility)))
-    .map((room) => ({ room, status: roomStatus(room.id) }))
-    .filter(({ status }) => mode.value === 'all' || (mode.value !== 'time' || validTime.value) && status.available)
-})
+const shown = computed(() => result.value.data.map((room) => ({ room, status: roomStatus(room.id) })))
 
 function syncSearch() {
-  void router.replace({ name: 'rooms', query: { ...route.query, q: search.value.trim() || undefined } })
+  void filter({ search: search.value.trim() || undefined })
+}
+
+function syncAvailability(next = mode.value) {
+  mode.value = next
+  void filter({
+    availability: next === 'all' ? undefined : next,
+    date: next === 'time' ? date.value : undefined,
+    start: next === 'time' ? start.value : undefined,
+    end: next === 'time' ? end.value : undefined,
+  })
 }
 
 function openFilters() {
@@ -90,15 +114,12 @@ function openFilters() {
 }
 
 function applyFilters() {
-  filters.value = { ...draft.value }
+  void filter({ minCapacity: draft.value.capacity ? String(draft.value.capacity) : undefined, location: draft.value.floor || undefined, facility: draft.value.facility || undefined })
   dialog.value?.close()
 }
 
 function clearFilters() {
-  filters.value = { capacity: 0, floor: '', facility: '' }
-  mode.value = 'all'
-  search.value = ''
-  syncSearch()
+  void filter({ search: undefined, minCapacity: undefined, location: undefined, facility: undefined, availability: undefined, date: undefined, start: undefined, end: undefined })
   dialog.value?.close()
 }
 
@@ -111,7 +132,7 @@ function bookRoom(id: string) {
 }
 
 function retry() {
-  if (rooms.error) void rooms.load()
+  reload()
   void bookings.loadSchedule(scheduleDate.value)
 }
 </script>
@@ -123,17 +144,16 @@ function retry() {
         <h1 class="page-title">Find a room</h1>
         <p class="page-sub">Find the right space for your next meeting.</p>
       </div>
-      <p v-if="!rooms.loading && !rooms.error && !scheduleLoading && !scheduleError" class="muted count" aria-live="polite">{{ shown.length }} of {{ rooms.rooms.length }} rooms</p>
+      <p v-if="!loading && !error && !scheduleLoading && !scheduleError" class="muted count" aria-live="polite">{{ result.total }} rooms</p>
     </div>
 
-    <LoadFeedback v-if="rooms.loading || rooms.error" :loading="rooms.loading" :error="rooms.error" label="Loading rooms…" @retry="retry" />
-    <template v-else>
+    <template>
       <section class="card toolbar" aria-label="Search and filters">
         <form role="search" class="search-row" @submit.prevent="syncSearch">
           <label class="control search-box">
             <Search :size="19" aria-hidden="true" />
             <input v-model="search" type="search" aria-label="Search rooms"
-              placeholder="Search rooms, floors or facilities" @change="syncSearch" />
+              placeholder="Search rooms or locations" @change="syncSearch" />
           </label>
           <button class="btn filter-button" type="button" :aria-description="hasFilters ? 'Room filters applied' : undefined" @click="openFilters">
             <SlidersHorizontal :size="18" aria-hidden="true" /> Filters<span v-if="hasFilters" class="filter-dot" aria-hidden="true" />
@@ -141,23 +161,23 @@ function retry() {
         </form>
         <div class="availability-filters" role="group" aria-label="Availability filters">
           <button v-for="option in modes" :key="option.id" class="btn chip" type="button"
-            :class="{ 'btn-primary': mode === option.id }" :aria-pressed="mode === option.id" @click="mode = option.id">
+            :class="{ 'btn-primary': mode === option.id }" :aria-pressed="mode === option.id" @click="syncAvailability(option.id)">
             <component :is="option.icon" v-if="option.icon" :size="17" aria-hidden="true" />
             <span v-if="option.id === 'time'"><span class="wide-label">{{ option.label }}</span><span class="short-label">By time</span></span>
             <span v-else>{{ option.label }}</span>
           </button>
         </div>
         <div v-if="mode === 'time'" class="time-filter">
-          <label class="field"><span>Date</span><input v-model="date" class="control" type="date" required /></label>
-          <div class="field"><label for="availability-start">Start</label><select id="availability-start" v-model="start" class="control"><option v-for="time in START_OPTIONS" :key="time">{{ time }}</option></select></div>
-          <div class="field"><label for="availability-end">End</label><select id="availability-end" v-model="end" class="control" :aria-invalid="!validTime"><option v-for="time in END_OPTIONS" :key="time">{{ time }}</option></select></div>
+          <label class="field"><span>Date</span><input v-model="date" @change="syncAvailability()" class="control" type="date" required /></label>
+          <div class="field"><label for="availability-start">Start</label><select id="availability-start" v-model="start" @change="syncAvailability()" class="control"><option v-for="time in START_OPTIONS" :key="time">{{ time }}</option></select></div>
+          <div class="field"><label for="availability-end">End</label><select id="availability-end" v-model="end" @change="syncAvailability()" class="control" :aria-invalid="!validTime"><option v-for="time in END_OPTIONS" :key="time">{{ time }}</option></select></div>
           <p v-if="!validTime" class="alert" role="alert">{{ date ? 'End time must be after start time' : 'Choose a date.' }}</p>
         </div>
       </section>
 
-      <LoadFeedback v-if="scheduleLoading || scheduleError" :loading="scheduleLoading" :error="scheduleError"
+      <LoadFeedback v-if="loading || error || scheduleLoading || scheduleError" :loading="loading || scheduleLoading" :error="error || scheduleError"
         label="Loading room availability…" @retry="retry" />
-      <div v-else-if="shown.length" class="room-grid">
+      <div v-else-if="shown.length && (mode !== 'time' || validTime)" class="room-grid">
         <article v-for="{ room, status } in shown" :key="room.id" class="card room-card">
           <div class="room-heading">
             <span class="room-icon"><DoorOpen :size="22" aria-hidden="true" /></span>
@@ -186,6 +206,7 @@ function retry() {
         <button class="btn" type="button" @click="clearFilters">Clear all filters</button>
       </div>
 
+      <ListPagination v-if="!loading && !error" v-bind="result" @change="go" />
       <dialog ref="dialog" class="card filter-dialog" aria-labelledby="filter-title">
         <form class="filter-form" @submit.prevent="applyFilters">
           <div class="filter-heading">

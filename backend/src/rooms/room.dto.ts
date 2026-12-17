@@ -39,6 +39,18 @@ export class ListRoomsQuery extends PageQuery {
 
   @IsOptional() @Type(() => Number) @IsInt() @Min(1)
   minCapacity?: number;
+
+  @IsOptional() @IsString()
+  location?: string;
+
+  @IsOptional() @IsString()
+  facility?: string;
+
+  @IsOptional() @IsISO8601({ strict: true }) @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  startTime?: string;
+
+  @IsOptional() @IsISO8601({ strict: true }) @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  endTime?: string;
 }
 
 export class AvailabilityQuery {
