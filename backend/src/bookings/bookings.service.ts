@@ -43,15 +43,19 @@ export class BookingsService {
   async stats(actor: string | undefined) {
     const { tables } = this.store;
     await requireActor(tables, actor, true);
-    const bookings = await tables.bookings.list();
+    const [bookings, rooms] = await Promise.all([tables.bookings.list(), tables.rooms.list()]);
     const now = this.clock.now();
     const byStatus = { CONFIRMED: 0, KEY_ISSUED: 0, COMPLETED: 0, CANCELLED: 0 };
+    const counts = new Map<string, number>();
     let overdue = 0;
     for (const booking of bookings) {
       byStatus[booking.status]++;
+      counts.set(booking.roomId, (counts.get(booking.roomId) ?? 0) + 1);
       if (isOverdue(booking, now)) overdue++;
     }
-    return { total: bookings.length, byStatus, overdue };
+    const byRoom = rooms.map(room => ({ id: room.id, name: room.name, total: counts.get(room.id) ?? 0 }))
+      .sort((first, second) => first.name.localeCompare(second.name));
+    return { total: bookings.length, byStatus, byRoom, overdue };
   }
 
   async get(actorId: string | undefined, id: string) {
@@ -135,7 +139,7 @@ export class BookingsService {
   private async checkSlot(tables: Tables, bookings: Booking[], roomId: string, start: Date, end: Date, now: Date) {
     const room = await tables.rooms.get(roomId);
     if (!room) throw new NotFoundException('Room not found');
-    if (!room.isActive) throw new BadRequestException('Room is inactive');
+    if (!room.isActive) throw new BadRequestException('Room is not available for booking');
     validateTime(start, end, now);
     if (bookings.some(booking => overlaps(booking, roomId, start, end))) {
       throw new ConflictException('Room is already booked for this time');

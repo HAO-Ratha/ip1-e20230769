@@ -94,4 +94,4 @@ All errors contain a numeric `statusCode`, a string `message`, and a `fieldError
 }
 ```
 
-`GET /admin/stats` returns the administrator-only booking totals, counts by status, and overdue key count. The key rules apply to the reservation's scheduled window. Extended physical access restrictions for an overdue key remain a policy question.
+`GET /admin/stats` returns administrator-only totals, counts by room and status, and the overdue key count. The key rules apply to the reservation's scheduled window. Extended physical access restrictions for an overdue key remain a policy question.

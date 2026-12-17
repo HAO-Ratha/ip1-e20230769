@@ -180,3 +180,13 @@ Read the role and guard sections of `docs/SPEC.md` and SRS v1.1 §§4.2 and 5.3.
 - Ran `npm.cmd run db:seed`, `npm.cmd run db:seed:scale`, and `npm.cmd run check:transparency` against the isolated scale database. The seed counted the requested 1,000 rooms and 10,000 bookings. The final run recorded 193, 201, and 164 ms for the respective 50-row endpoints, one successful reservation in a two-process race, and a successful retry after interruption and recovery.
 - Updated the initial test dependencies after npm reported high and critical findings. Vitest 4 passed five component tests after limiting its discovery to Vue test files. The full frontend dependency install reports six moderate audit entries. The backend production scan still reports the five high-severity Prisma-chain entries. The frontend production scan reported zero findings.
 - Ran `npm.cmd run lint`, `npm.cmd run build`, `npm.cmd run test:unit`, and `node --test tests/booking-rules.test.mjs` successfully. The Chrome harness initially could not bind API port 3306. On port 3376 it verified room pagination from a bookmarked URL, search resetting the page, personal status and page navigation, and the administrator status and overdue filters.
+
+### Rooms catalogue follow-up
+
+- Queried the local development database and called both endpoints with a local verification session. `GET /rooms` returned 200 with three active rooms. The schedule endpoint also returned 200. Reproduced the catalogue dependency on availability in a Vue test and made the schedule status independent of the room cards.
+- The first `npm.cmd run test:unit` exposed a bare nested `<template>` compiled as an inert HTML element. Removed the wrapper so the catalogue and filters render.
+
+## Check 7 final review
+
+- The user chose US-05. Ran `npm.cmd run test:unit -- tests/edit-booking.test.ts` before adding the edit UI. It failed on the missing Edit booking action and was committed on its own as `d3b2fa0`.
+- Added the owner edit dialog, exact availability feedback on room details, and booking counts by room and status. Aligned duplicate-registration, room-capacity and inactive-room messages with the SPEC.

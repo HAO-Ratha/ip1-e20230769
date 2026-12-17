@@ -45,9 +45,9 @@ export function canCancel(booking: Booking, user: User, now: number): boolean {
     (booking.organizerId === user.id && bookingTime(booking.date, booking.start) > now))
 }
 
-export function validateBookingTime(input: Pick<BookingInput, 'date' | 'start' | 'end'>, now: number) {
+export function validateBookingTime(input: Pick<BookingInput, 'date' | 'start' | 'end'> & { endDate?: string }, now: number) {
   const start = bookingTime(input.date, input.start)
-  const end = bookingTime(input.date, input.end)
+  const end = bookingTime(input.endDate ?? input.date, input.end)
   if (!Number.isFinite(start) || start <= now) {
     throw new BookingError(400, 'Start time must be in the future', 'start')
   }

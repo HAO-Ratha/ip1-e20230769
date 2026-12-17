@@ -35,6 +35,8 @@ Public registration creates a `USER` account. The database seed creates the firs
 
 ### US-01 · Register and sign in
 
+**Done.** Registration and login are covered by the HTTP suite, including duplicate email, wrong password and JWT issuance.
+
 As a campus user, I want to register and sign in so I can book rooms. (FR-01, FR-02)
 
 - A valid name, email, and password of at least eight characters create a `USER` account.
@@ -44,6 +46,8 @@ As a campus user, I want to register and sign in so I can book rooms. (FR-01, FR
 
 ### US-02 · Browse rooms and check availability
 
+**Done.** The catalogue supports search, capacity and paging. Room details check explicit slots and show when a room is unavailable.
+
 As a campus user, I want to browse and search active rooms and check their availability for a date and time so I can find a free room. (FR-03, FR-04, FR-15)
 
 - The room list shows active rooms with capacity, location, and facilities.
@@ -52,6 +56,8 @@ As a campus user, I want to browse and search active rooms and check their avail
 - When the end time is at or before the start time, the interface shows “End time must be after start time”.
 
 ### US-03 · Book an available room
+
+**Done.** The booking form and API enforce valid times and the two-hour maximum. PostgreSQL tests cover overlap, adjacent slots, deactivated rooms and overdue keys.
 
 As a campus user, I want to book an available room so I can hold a meeting. (FR-05–FR-08, FR-12, FR-19)
 
@@ -64,6 +70,8 @@ As a campus user, I want to book an available room so I can hold a meeting. (FR-
 
 ### US-04 · View my bookings
 
+**Done.** My Bookings shows the signed-in user's reservations with status filtering and paging. The API rejects another user's booking ID.
+
 As a campus user, I want to see my upcoming and past bookings so I can review my plans. (FR-09, FR-15)
 
 - My Bookings shows only my reservations, with status `CONFIRMED`, `KEY_ISSUED`, `COMPLETED`, or `CANCELLED`.
@@ -71,6 +79,8 @@ As a campus user, I want to see my upcoming and past bookings so I can review my
 - An ordinary user requesting another user's booking by ID receives HTTP 404.
 
 ### US-05 · Edit an upcoming booking
+
+**Done.** My Bookings exposes the edit action for an upcoming confirmed booking owned by the signed-in user. The test-first Vue test and HTTP suite cover saving, overlap and ownership.
 
 As a campus user, I want to edit my own upcoming booking so I can fix its title or time. (FR-14, BR-11)
 
@@ -82,6 +92,8 @@ As a campus user, I want to edit my own upcoming booking so I can fix its title 
 
 ### US-06 · Cancel an upcoming booking
 
+**Done.** The Vue action is available for eligible bookings. HTTP tests cover retaining cancellation history, freeing the slot and returning 404 for another user's booking.
+
 As a campus user, I want to cancel my upcoming booking so another user can book the slot. (FR-09, BR-07, BR-08)
 
 - Cancelling my upcoming `CONFIRMED` booking marks it `CANCELLED`, preserves it in history, and frees the slot.
@@ -89,6 +101,8 @@ As a campus user, I want to cancel my upcoming booking so another user can book 
 - An ordinary user attempting to cancel another user's booking receives HTTP 404.
 
 ### US-07 · Manage rooms
+
+**Not done.** The API and role tests cover room creation, updates and deactivation. The administrator has no room-management screen.
 
 As an administrator, I want to create, update, and deactivate rooms so the room list stays accurate. (FR-10, BR-10)
 
@@ -99,6 +113,8 @@ As an administrator, I want to create, update, and deactivate rooms so the room 
 
 ### US-08 · Manage all bookings
 
+**Done.** Bookings & Keys supports filtering, paging and confirmed-booking cancellation. Reports shows counts by room and status.
+
 As an administrator, I want to see and manage all bookings so I can resolve booking problems. (FR-11, FR-13, FR-15)
 
 - Administrators can page through all bookings and filter by room, date, status, or overdue key.
@@ -108,6 +124,8 @@ As an administrator, I want to see and manage all bookings so I can resolve book
 
 ### US-09 · Record key handover and return
 
+**Done.** Bookings & Keys exposes issue and return actions. Fixed-clock tests cover the handover window, timestamps, permissions and early release.
+
 As an administrator, I want to record key handover and return so the room becomes bookable as soon as the key is returned. (FR-17, FR-18, BR-12, BR-13)
 
 - Administrators can issue the key for a `CONFIRMED` booking from 15 minutes before its start through its scheduled end, inclusive. The status becomes `KEY_ISSUED` and the issue time is saved. A request outside that window returns HTTP 400.
@@ -116,6 +134,8 @@ As an administrator, I want to record key handover and return so the room become
 - Ordinary users receive HTTP 403 on both key actions.
 
 ### US-10 · Track overdue keys
+
+**Done.** The admin list shows and filters overdue keys. HTTP tests verify that returning the key removes the holder's booking restriction.
 
 As an administrator, I want to see overdue keys so I can follow up with the people holding them. (FR-19, BR-14)
 

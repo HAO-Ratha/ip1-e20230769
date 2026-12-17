@@ -121,3 +121,7 @@ Explain-back files are `backend/src/auth/auth.ts`, `backend/src/bookings/booking
 - [ ] Human review.
 
 Explain-back files are `src/utils/usePagedList.ts`, `backend/tests/api.test.mjs`, and `backend/tests/check6-demo.mjs`.
+
+### Rooms catalogue follow-up
+
+- The local API returned 200 and three active rooms. A plain HTML template hid the catalogue and filters. Removed the wrapper and added a Vue regression test for visible cards when availability fails.

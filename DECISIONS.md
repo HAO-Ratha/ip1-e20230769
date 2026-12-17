@@ -52,3 +52,10 @@
 - Apply availability, capacity, room, date, status and overdue filters before paginating. Keep list options in the route query and reset the page when a filter changes.
 - Keep HTTP tests in the existing Node and Supertest suite. Vitest covers Vue behavior. CI makes the test-database URL mandatory for the HTTP test command.
 - Isolate the scale seed and outage demonstration from the development database. Verify failure by interrupting a booking blocked on the existing database write lock, then check availability before retrying.
+- Keep the room list visible when the separate availability request fails. Mark availability as unknown until schedule data arrives.
+
+## Check 7 final review
+
+- The user selected US-05 for test-first work. The failing-test commit precedes the edit form and API client changes.
+- Preserve the existing BR-11 edit policy. The SPEC keeps the overdue-key interpretation open for review.
+- Mark only verified stories Done. US-07 remains Not done because room administration currently requires direct API calls.

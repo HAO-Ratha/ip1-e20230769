@@ -67,7 +67,9 @@ onMounted(() => { timer = setInterval(() => { now.value = new Date() }, 30_000) 
 onUnmounted(() => clearInterval(timer))
 
 function roomStatus(roomId: string) {
-  if (!bookings.hasSchedule(scheduleDate.value)) return { available: false, message: 'Availability unknown' }
+  if (!bookings.hasSchedule(scheduleDate.value)) {
+    return { available: undefined, message: scheduleLoading.value ? 'Checking availability…' : 'Availability unknown' }
+  }
   if (mode.value === 'time' && validTime.value) {
     const available = bookings.isFree(roomId, date.value, start.value, end.value)
     return { available, message: available ? start.value + ' – ' + end.value + ' available' : 'Unavailable at the selected time' }
@@ -144,85 +146,84 @@ function retry() {
         <h1 class="page-title">Find a room</h1>
         <p class="page-sub">Find the right space for your next meeting.</p>
       </div>
-      <p v-if="!loading && !error && !scheduleLoading && !scheduleError" class="muted count" aria-live="polite">{{ result.total }} rooms</p>
+      <p v-if="!loading && !error && (mode !== 'time' || validTime)" class="muted count" aria-live="polite">{{ result.total }} rooms</p>
     </div>
 
-    <template>
-      <section class="card toolbar" aria-label="Search and filters">
-        <form role="search" class="search-row" @submit.prevent="syncSearch">
-          <label class="control search-box">
-            <Search :size="19" aria-hidden="true" />
-            <input v-model="search" type="search" aria-label="Search rooms"
-              placeholder="Search rooms or locations" @change="syncSearch" />
-          </label>
-          <button class="btn filter-button" type="button" :aria-description="hasFilters ? 'Room filters applied' : undefined" @click="openFilters">
-            <SlidersHorizontal :size="18" aria-hidden="true" /> Filters<span v-if="hasFilters" class="filter-dot" aria-hidden="true" />
-          </button>
-        </form>
-        <div class="availability-filters" role="group" aria-label="Availability filters">
-          <button v-for="option in modes" :key="option.id" class="btn chip" type="button"
-            :class="{ 'btn-primary': mode === option.id }" :aria-pressed="mode === option.id" @click="syncAvailability(option.id)">
-            <component :is="option.icon" v-if="option.icon" :size="17" aria-hidden="true" />
-            <span v-if="option.id === 'time'"><span class="wide-label">{{ option.label }}</span><span class="short-label">By time</span></span>
-            <span v-else>{{ option.label }}</span>
-          </button>
-        </div>
-        <div v-if="mode === 'time'" class="time-filter">
-          <label class="field"><span>Date</span><input v-model="date" @change="syncAvailability()" class="control" type="date" required /></label>
-          <div class="field"><label for="availability-start">Start</label><select id="availability-start" v-model="start" @change="syncAvailability()" class="control"><option v-for="time in START_OPTIONS" :key="time">{{ time }}</option></select></div>
-          <div class="field"><label for="availability-end">End</label><select id="availability-end" v-model="end" @change="syncAvailability()" class="control" :aria-invalid="!validTime"><option v-for="time in END_OPTIONS" :key="time">{{ time }}</option></select></div>
-          <p v-if="!validTime" class="alert" role="alert">{{ date ? 'End time must be after start time' : 'Choose a date.' }}</p>
-        </div>
-      </section>
-
-      <LoadFeedback v-if="loading || error || scheduleLoading || scheduleError" :loading="loading || scheduleLoading" :error="error || scheduleError"
-        label="Loading room availability…" @retry="retry" />
-      <div v-else-if="shown.length && (mode !== 'time' || validTime)" class="room-grid">
-        <article v-for="{ room, status } in shown" :key="room.id" class="card room-card">
-          <div class="room-heading">
-            <span class="room-icon"><DoorOpen :size="22" aria-hidden="true" /></span>
-            <div>
-              <h2><RouterLink :to="{ name: 'room-detail', params: { id: room.id } }">{{ room.name }}</RouterLink></h2>
-              <p class="detail-line muted"><MapPin :size="15" aria-hidden="true" /> {{ room.floor }}</p>
-            </div>
-            <span class="badge" :class="status.available ? 'badge-confirmed' : 'badge-pending'">
-              <CheckCircle2 v-if="status.available" :size="15" aria-hidden="true" />
-              <Clock v-else :size="15" aria-hidden="true" />
-              {{ status.available ? 'Available' : 'In use' }}
-            </span>
-          </div>
-          <div class="room-info">
-            <p class="detail-line"><Users :size="17" aria-hidden="true" /> {{ room.capacity }} seats</p>
-            <p v-if="room.amenities.length" class="detail-line"><Monitor :size="17" aria-hidden="true" /> {{ room.amenities.join(', ') }}</p>
-            <p class="detail-line availability" :class="{ occupied: !status.available }"><Clock :size="17" aria-hidden="true" /> {{ status.message }}</p>
-          </div>
-          <RouterLink class="btn" :class="{ 'btn-primary': status.available }" :to="bookRoom(room.id)">
-            {{ status.available ? 'Book room' : 'View available times' }}
-          </RouterLink>
-        </article>
+    <section class="card toolbar" aria-label="Search and filters">
+      <form role="search" class="search-row" @submit.prevent="syncSearch">
+        <label class="control search-box">
+          <Search :size="19" aria-hidden="true" />
+          <input v-model="search" type="search" aria-label="Search rooms"
+            placeholder="Search rooms or locations" @change="syncSearch" />
+        </label>
+        <button class="btn filter-button" type="button" :aria-description="hasFilters ? 'Room filters applied' : undefined" @click="openFilters">
+          <SlidersHorizontal :size="18" aria-hidden="true" /> Filters<span v-if="hasFilters" class="filter-dot" aria-hidden="true" />
+        </button>
+      </form>
+      <div class="availability-filters" role="group" aria-label="Availability filters">
+        <button v-for="option in modes" :key="option.id" class="btn chip" type="button"
+          :class="{ 'btn-primary': mode === option.id }" :aria-pressed="mode === option.id" @click="syncAvailability(option.id)">
+          <component :is="option.icon" v-if="option.icon" :size="17" aria-hidden="true" />
+          <span v-if="option.id === 'time'"><span class="wide-label">{{ option.label }}</span><span class="short-label">By time</span></span>
+          <span v-else>{{ option.label }}</span>
+        </button>
       </div>
-      <div v-else-if="mode !== 'time' || validTime" class="card empty">
-        <strong>No rooms match</strong>
-        <button class="btn" type="button" @click="clearFilters">Clear all filters</button>
+      <div v-if="mode === 'time'" class="time-filter">
+        <label class="field"><span>Date</span><input v-model="date" @change="syncAvailability()" class="control" type="date" required /></label>
+        <div class="field"><label for="availability-start">Start</label><select id="availability-start" v-model="start" @change="syncAvailability()" class="control"><option v-for="time in START_OPTIONS" :key="time">{{ time }}</option></select></div>
+        <div class="field"><label for="availability-end">End</label><select id="availability-end" v-model="end" @change="syncAvailability()" class="control" :aria-invalid="!validTime"><option v-for="time in END_OPTIONS" :key="time">{{ time }}</option></select></div>
+        <p v-if="!validTime" class="alert" role="alert">{{ date ? 'End time must be after start time' : 'Choose a date.' }}</p>
       </div>
+    </section>
 
-      <ListPagination v-if="!loading && !error" v-bind="result" @change="go" />
-      <dialog ref="dialog" class="card filter-dialog" aria-labelledby="filter-title">
-        <form class="filter-form" @submit.prevent="applyFilters">
-          <div class="filter-heading">
-            <h2 id="filter-title">Filter rooms</h2>
-            <button class="btn close" type="button" aria-label="Close filters" @click="dialog?.close()"><X :size="18" /></button>
+    <LoadFeedback v-if="scheduleError && !loading && !error" :loading="false" :error="'Room availability could not be loaded. The room list is still available.'"
+      label="Loading room availability…" @retry="bookings.loadSchedule(scheduleDate)" />
+    <LoadFeedback v-if="loading || error" :loading="loading" :error="error" label="Loading rooms…" @retry="retry" />
+    <div v-else-if="shown.length && (mode !== 'time' || validTime)" class="room-grid">
+      <article v-for="{ room, status } in shown" :key="room.id" class="card room-card">
+        <div class="room-heading">
+          <span class="room-icon"><DoorOpen :size="22" aria-hidden="true" /></span>
+          <div>
+            <h2><RouterLink :to="{ name: 'room-detail', params: { id: room.id } }">{{ room.name }}</RouterLink></h2>
+            <p class="detail-line muted"><MapPin :size="15" aria-hidden="true" /> {{ room.floor }}</p>
           </div>
-          <div class="field"><label for="room-capacity-filter">Minimum capacity</label><select id="room-capacity-filter" v-model.number="draft.capacity" class="control"><option :value="0">Any capacity</option><option v-for="count in CAPACITY_OPTIONS" :key="count" :value="count">{{ count }} seats</option></select></div>
-          <div class="field"><label for="room-floor-filter">Floor</label><select id="room-floor-filter" v-model="draft.floor" class="control"><option value="">All floors</option><option v-for="floor in floors" :key="floor">{{ floor }}</option></select></div>
-          <div class="field"><label for="room-facility-filter">Facility</label><select id="room-facility-filter" v-model="draft.facility" class="control"><option value="">Any facility</option><option v-for="facility in facilities" :key="facility">{{ facility }}</option></select></div>
-          <div class="filter-actions">
-            <button type="button" class="btn" @click="clearFilters">Clear all filters</button>
-            <button type="submit" class="btn btn-primary">Apply filters</button>
-          </div>
-        </form>
-      </dialog>
-    </template>
+          <span class="badge" :class="status.available ? 'badge-confirmed' : 'badge-pending'">
+            <CheckCircle2 v-if="status.available" :size="15" aria-hidden="true" />
+            <Clock v-else :size="15" aria-hidden="true" />
+            {{ status.available === undefined ? 'Availability unknown' : status.available ? 'Available' : 'In use' }}
+          </span>
+        </div>
+        <div class="room-info">
+          <p class="detail-line"><Users :size="17" aria-hidden="true" /> {{ room.capacity }} seats</p>
+          <p v-if="room.amenities.length" class="detail-line"><Monitor :size="17" aria-hidden="true" /> {{ room.amenities.join(', ') }}</p>
+          <p class="detail-line availability" :class="{ occupied: !status.available }"><Clock :size="17" aria-hidden="true" /> {{ status.message }}</p>
+        </div>
+        <RouterLink class="btn" :class="{ 'btn-primary': status.available }" :to="bookRoom(room.id)">
+          {{ status.available ? 'Book room' : 'View available times' }}
+        </RouterLink>
+      </article>
+    </div>
+    <div v-else-if="mode !== 'time' || validTime" class="card empty">
+      <strong>{{ result.total > 0 ? 'No rooms on this page' : Object.keys(query).some(key => key !== 'page' && key !== 'limit') ? 'No rooms match these filters' : 'No active rooms' }}</strong>
+      <button class="btn" type="button" @click="clearFilters">Show all rooms</button>
+    </div>
+
+    <ListPagination v-if="!loading && !error" v-bind="result" @change="go" />
+    <dialog ref="dialog" class="card filter-dialog" aria-labelledby="filter-title">
+      <form class="filter-form" @submit.prevent="applyFilters">
+        <div class="filter-heading">
+          <h2 id="filter-title">Filter rooms</h2>
+          <button class="btn close" type="button" aria-label="Close filters" @click="dialog?.close()"><X :size="18" /></button>
+        </div>
+        <div class="field"><label for="room-capacity-filter">Minimum capacity</label><select id="room-capacity-filter" v-model.number="draft.capacity" class="control"><option :value="0">Any capacity</option><option v-for="count in CAPACITY_OPTIONS" :key="count" :value="count">{{ count }} seats</option></select></div>
+        <div class="field"><label for="room-floor-filter">Floor</label><select id="room-floor-filter" v-model="draft.floor" class="control"><option value="">All floors</option><option v-for="floor in floors" :key="floor">{{ floor }}</option></select></div>
+        <div class="field"><label for="room-facility-filter">Facility</label><select id="room-facility-filter" v-model="draft.facility" class="control"><option value="">Any facility</option><option v-for="facility in facilities" :key="facility">{{ facility }}</option></select></div>
+        <div class="filter-actions">
+          <button type="button" class="btn" @click="clearFilters">Clear all filters</button>
+          <button type="submit" class="btn btn-primary">Apply filters</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </template>
 

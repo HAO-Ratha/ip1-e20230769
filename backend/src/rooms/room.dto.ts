@@ -9,7 +9,7 @@ export class CreateRoomDto {
   @IsString() @Matches(/\S/)
   location!: string;
 
-  @IsInt() @Min(1)
+  @IsInt() @Min(1, { message: 'Capacity must be greater than 0' })
   capacity!: number;
 
   @IsArray() @IsString({ each: true })
@@ -23,7 +23,7 @@ export class UpdateRoomDto {
   @ValidateIf((_, value) => value !== undefined) @IsString() @Matches(/\S/)
   location?: string;
 
-  @ValidateIf((_, value) => value !== undefined) @IsInt() @Min(1)
+  @ValidateIf((_, value) => value !== undefined) @IsInt() @Min(1, { message: 'Capacity must be greater than 0' })
   capacity?: number;
 
   @ValidateIf((_, value) => value !== undefined) @IsArray() @IsString({ each: true })

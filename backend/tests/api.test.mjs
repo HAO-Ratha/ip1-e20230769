@@ -66,6 +66,8 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       await http.post('/auth/register').send({ ...credentials, name: 'Campus User', role: 'ADMIN' }).expect(400);
       const { body: account } = await http.post('/auth/register').send({ ...credentials, name: 'Campus User' }).expect(201);
       assert.equal(account.user.role, 'USER');
+      const duplicate = await http.post('/auth/register').send({ ...credentials, name: 'Campus User' }).expect(409);
+      assert.equal(duplicate.body.message, 'Email is already registered');
       assert.ok(!('passwordHash' in account.user) && !('password_hash' in account.user));
       if (db) {
         const saved = await db.user.findUnique({ where: { id: account.user.id } });
@@ -106,6 +108,7 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       const invalid = await actor(http.post('/rooms'), 'admin')
         .send({ name: 'Room', location: 'North', capacity: 0, facilities: [], extra: true }).expect(400);
       assert.deepEqual(invalid.body.fieldErrors.map(error => error.field).sort(), ['capacity', 'extra']);
+      assert.equal(invalid.body.fieldErrors.find(error => error.field === 'capacity').message, 'Capacity must be greater than 0');
       await actor(http.get('/rooms?limit=51')).expect(400);
       await actor(http.get('/rooms/r1/availability').query(slot(90, 70))).expect(400);
       await actor(http.post('/bookings')).send({ ...body(), roomId: 'missing' }).expect(404);
@@ -123,6 +126,10 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       const end = await actor(http.get('/rooms?search=building&minCapacity=12&limit=1&page=3')).expect(200);
       assert.deepEqual(end.body, { data: [], total: 2, page: 3, limit: 1 });
       const first = await actor(http.post('/bookings')).send(body()).expect(201);
+      const occupied = await actor(http.get('/rooms/r1/availability')).query(slot(60, 120)).expect(200);
+      assert.equal(occupied.body.available, false);
+      const adjacent = await actor(http.get('/rooms/r1/availability')).query(slot(120, 180)).expect(200);
+      assert.equal(adjacent.body.available, true);
       await actor(http.post('/bookings')).send({ ...body(), roomId: 'r2' }).expect(201);
       const own = await actor(http.get('/bookings/me?status=CONFIRMED&limit=1')).expect(200);
       assert.equal(own.body.total, 2);
@@ -130,6 +137,9 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       const admin = await actor(http.get('/admin/bookings'), 'admin')
         .query({ roomId: 'r1', date: '2032-05-05', status: 'CONFIRMED', overdue: false }).expect(200);
       assert.deepEqual(admin.body.data.map(row => row.id), [first.body.id]);
+      const stats = await actor(http.get('/admin/stats'), 'admin').expect(200);
+      assert.equal(stats.body.byStatus.CONFIRMED, 2);
+      assert.equal(stats.body.byRoom.find(room => room.id === 'r1').total, 1);
       const free = await actor(http.get('/rooms')).query({ ...slot(60, 120), limit: 1 }).expect(200);
       assert.ok(!free.body.data.some(row => row.id === 'r1' || row.id === 'r2'));
       for (const [path, identity] of [['/rooms', 'pisey'], ['/bookings/me', 'pisey'], ['/admin/bookings', 'admin']]) {
@@ -161,7 +171,8 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       await actor(http.delete(roomPath), 'admin').expect(204, '');
       await actor(http.get(roomPath)).expect(404);
       await actor(http.get('/bookings/' + reserved.body.id)).expect(200);
-      await actor(http.post('/bookings')).send({ ...body(180, 240), roomId }).expect(400);
+      const inactive = await actor(http.post('/bookings')).send({ ...body(180, 240), roomId }).expect(400);
+      assert.equal(inactive.body.message, 'Room is not available for booking');
     });
 
     test('supports booking CRUD, owner checks, overlap, adjacency and cancellation', async () => {

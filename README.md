@@ -1,6 +1,6 @@
 ﻿# Campus Booking
 
-Campus Booking uses Vue 3, TypeScript, Pinia, NestJS, Prisma and PostgreSQL. The frontend requires the API to be running.
+Campus Booking lets campus users reserve meeting rooms and administrators manage reservations and room keys. The Vue frontend calls a NestJS API backed by Prisma and PostgreSQL.
 
 ## Local setup
 
@@ -28,6 +28,8 @@ From the repository root in a second terminal, run `npm run dev` and open the ad
 
 The API binds to loopback with the example configuration. Sign in as `admin@example.test` with `SEED_ADMIN_PASSWORD` or as `pisey@example.test` / `sokha@example.test` with `SEED_USER_PASSWORD`. New campus users can register from the sign-in page. Refreshing the page requires signing in again.
 
+If sign-in reports a missing API address, check the repository-root `.env` for `VITE_API_URL` and restart Vite. If the browser cannot reach the API, check that NestJS is running and that `CORS_ORIGINS` includes the exact browser origin, including its port.
+
 ## Reserve a room
 
 1. Sign in as a campus user.
@@ -36,7 +38,11 @@ The API binds to loopback with the example configuration. Sign in as `admin@exam
 4. Enter a meeting title, review the details and confirm.
 5. Open My Bookings to see the reservation.
 
-The Administrator profile opens **Bookings & Keys** from the main navigation and **Reports** from the account menu. Returning a key completes that booking and releases the remaining time. The seed includes a past-due key for Sokha. The seed is repeatable and preserves existing bookings.
+Use **Edit booking** in My Bookings to change an upcoming confirmed reservation you own. To check an exact time for a room, open its details and use **Check availability**.
+
+The administrator profile opens **Bookings & Keys** from the main navigation and **Reports** from the account menu. Reports includes booking totals by room and status. Returning a key completes that booking and releases the remaining time. The seed includes a past-due key for Sokha. The seed is repeatable and preserves existing bookings.
+
+The [SPEC](docs/SPEC.md#user-stories-and-acceptance-criteria) records the final story statuses. Administrator room changes are currently available through the [API](docs/API.md#rooms).
 
 ## Checks
 
@@ -54,6 +60,8 @@ Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL
 
 The HTTP tests reset records in the test database and verify restart persistence and concurrent booking protection. The root booking rules tests use the campus clock (UTC+07:00). For HTTP examples, set the base URL in `backend/requests.http`.
 
+The GitHub Actions workflow runs the same tests with its own PostgreSQL service. Keep actual database credentials, seed passwords and the JWT signing secret in local environment files or the deployment environment.
+
 See the [test plan](docs/TEST_PLAN.md) for the isolated scale and outage demonstration and the [security checklist](docs/SECURITY_CHECKLIST.md) for findings.
 
 ## Project map
@@ -61,9 +69,10 @@ See the [test plan](docs/TEST_PLAN.md) for the isolated scale and outage demonst
 | Path | Purpose |
 | --- | --- |
 | `src/api/` | Shared REST client, response and error mapping |
-| `src/stores/` | Demo profile, rooms, personal or admin bookings, timetable and booking draft |
+| `src/stores/` | Sign-in state, rooms, bookings, timetable and booking draft |
 | `src/router/`, `src/views/`, `src/components/` | Navigation, screens and reusable UI |
 | `backend/src/` | NestJS controllers, validation and booking rules |
 | `backend/prisma/` | PostgreSQL schema, migrations and seed |
+| `tests/`, `backend/tests/` | Vue components, booking rules, HTTP integration and transparency checks |
 
 [Specification](docs/SPEC.md) · [Wireframes](docs/wireframes/README.md) · [API contract](docs/API.md) · [ERD](docs/ERD.md) · [Frontend review](docs/REVIEW.md) · [Practice walkthrough](MILESTONES.md)

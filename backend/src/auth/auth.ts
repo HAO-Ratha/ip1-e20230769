@@ -103,7 +103,7 @@ export class AuthController {
     const email = dto.email.toLowerCase();
     const passwordHash = await hashPassword(dto.password);
     const user = await this.store.write(async ({ users }) => {
-      if (await users.findByEmail(email)) throw new ConflictException('Email already exists');
+      if (await users.findByEmail(email)) throw new ConflictException('Email is already registered');
       return users.create({
         id: randomUUID(), name: dto.name.trim(), email, passwordHash, role: 'USER', isActive: true,
         createdAt: this.clock.now(),

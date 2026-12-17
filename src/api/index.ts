@@ -73,6 +73,12 @@ type ApiBusySlot = Pick<ApiBooking, 'roomId' | 'startTime' | 'endTime'>
 export type BusySlot = { roomId: string; start: string; end: string }
 export const actions = { cancel: 'cancel', issueKey: 'issue-key', returnKey: 'return-key' } as const
 export type BookingAction = keyof typeof actions
+export type BookingStats = {
+  total: number
+  overdue: number
+  byStatus: Record<Booking['status'], number>
+  byRoom: { id: string; name: string; total: number }[]
+}
 
 function toBooking(row: ApiBooking): Booking {
   const start = campusSlot(new Date(row.startTime))
@@ -82,6 +88,7 @@ function toBooking(row: ApiBooking): Booking {
     id: row.id, roomId: row.roomId, title: row.title, organizerId: row.userId,
     organizerName: row.organizerName ?? '', status: row.status, date: start.date,
     start: start.time, end: end.time, endDate: end.date,
+    startTime: row.startTime, endTime: row.endTime,
     keyIssuedAt: row.keyIssuedAt ?? undefined, returnedAt: row.returnedAt ?? undefined,
     tone: tones[[...row.title].reduce((sum, character) => sum + character.charCodeAt(0), 0) % tones.length],
   }
@@ -104,6 +111,13 @@ export const api = {
   async bookingsPage(admin: boolean, query: ListQuery, signal: AbortSignal) {
     const result = await listPage<ApiBooking>(admin ? '/admin/bookings' : '/bookings/me', query, signal)
     return { ...result, data: result.data.map(toBooking) }
+  },
+  roomAvailability(id: string, startTime: string, endTime: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ startTime, endTime })
+    return request<{ available: boolean }>(`/rooms/${encodeURIComponent(id)}/availability?${query}`, { signal })
+  },
+  bookingStats() {
+    return request<BookingStats>('/admin/stats')
   },
   async listPersonalBookings() {
     return (await listAll<ApiBooking>('/bookings/me')).map(toBooking)
@@ -130,5 +144,8 @@ export const api = {
   },
   async updateBooking(id: string, action: BookingAction) {
     return toBooking(await request<ApiBooking>(`/bookings/${encodeURIComponent(id)}/${actions[action]}`, { method: 'PATCH' }))
+  },
+  async editBooking(id: string, input: { title: string; startTime: string; endTime: string }) {
+    return toBooking(await request<ApiBooking>(`/bookings/${encodeURIComponent(id)}`, { method: 'PATCH', body: input }))
   },
 }

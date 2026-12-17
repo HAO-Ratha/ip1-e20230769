@@ -6,12 +6,12 @@ import BookingStatusFilter from '@/components/BookingStatusFilter.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { usePagedList } from '@/utils/usePagedList'
 import LoadFeedback from '@/components/LoadFeedback.vue'
-import { bookingLabels, canCancel } from '@/services/bookingRules'
+import { bookingLabels, bookingTime, canCancel, validateBookingTime } from '@/services/bookingRules'
 import { useAuthStore } from '@/stores/auth'
 import { useBookingsStore } from '@/stores/bookings'
 import { useRoomsStore } from '@/stores/rooms'
 import type { Booking } from '@/types'
-import { formatDate } from '@/utils/time'
+import { campusInstant, formatDate } from '@/utils/time'
 
 const auth = useAuthStore()
 const bookings = useBookingsStore()
@@ -21,6 +21,13 @@ const targetBooking = ref<Booking>()
 const dialog = ref<HTMLDialogElement>()
 const error = ref('')
 const saving = ref(false)
+const editDialog = ref<HTMLDialogElement>()
+const editing = ref<Booking>()
+const draftTitle = ref('')
+const draftStart = ref('')
+const draftEnd = ref('')
+const editError = ref('')
+const savingEdit = ref(false)
 
 const { query, result, loading, error: listError, filter, go, reload } = usePagedList(
   ['status', 'period'],
@@ -39,6 +46,50 @@ const shown = computed(() => result.value.data)
 let timer: ReturnType<typeof setInterval>
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 30_000) })
 onUnmounted(() => clearInterval(timer))
+
+function canEdit(booking: Booking) {
+  return booking.organizerId === auth.user?.id && booking.status === 'CONFIRMED' &&
+    bookingTime(booking.date, booking.start) > now.value
+}
+
+function openEdit(booking: Booking) {
+  editing.value = booking
+  draftTitle.value = booking.title
+  draftStart.value = `${booking.date}T${booking.start}`
+  draftEnd.value = `${booking.endDate ?? booking.date}T${booking.end}`
+  editError.value = ''
+  editDialog.value?.showModal()
+}
+
+async function saveEdit() {
+  const booking = editing.value
+  if (!booking || savingEdit.value) return
+  editError.value = ''
+  savingEdit.value = true
+  try {
+    const title = draftTitle.value.trim()
+    const [date, start] = draftStart.value.split('T')
+    const [endDate, end] = draftEnd.value.split('T')
+    if (!title) throw new Error('Enter a meeting title.')
+    validateBookingTime({ date, start, endDate, end }, Date.now())
+    const unchangedStart = date === booking.date && start === booking.start
+    const unchangedEnd = endDate === (booking.endDate ?? booking.date) && end === booking.end
+    const updated = await api.editBooking(booking.id, {
+      title,
+      startTime: unchangedStart && booking.startTime ? booking.startTime : campusInstant(date, start).toISOString(),
+      endTime: unchangedEnd && booking.endTime ? booking.endTime : campusInstant(endDate, end).toISOString(),
+    })
+    editDialog.value?.close()
+    reload()
+    for (const day of new Set([booking.date, booking.endDate, updated.date, updated.endDate])) {
+      if (day) void bookings.loadSchedule(day, true)
+    }
+  } catch (cause) {
+    editError.value = cause instanceof Error ? cause.message : 'Could not edit the booking.'
+  } finally {
+    savingEdit.value = false
+  }
+}
 
 function requestCancel(booking: Booking) {
   targetBooking.value = booking
@@ -105,8 +156,11 @@ async function cancel() {
               · {{ formatDate(booking.date) }} · {{ booking.start }} – {{ booking.end }}
             </p>
           </div>
-          <button v-if="auth.user && canCancel(booking, auth.user, now)"
-            class="btn cancel-button" type="button" @click="requestCancel(booking)">Cancel booking</button>
+          <div class="booking-actions">
+            <button v-if="canEdit(booking)" class="btn" type="button" @click="openEdit(booking)">Edit booking</button>
+            <button v-if="auth.user && canCancel(booking, auth.user, now)"
+              class="btn cancel-button" type="button" @click="requestCancel(booking)">Cancel booking</button>
+          </div>
         </li>
       </ul>
       <div v-else class="card empty">
@@ -115,6 +169,27 @@ async function cancel() {
       </div>
       <ListPagination v-bind="result" @change="go" />
     </template>
+
+    <dialog ref="editDialog" class="card cancel-dialog" aria-labelledby="edit-heading"
+      @close="editing = undefined" @cancel="(event) => { if (savingEdit) event.preventDefault() }">
+      <form id="edit-booking-form" @submit.prevent="saveEdit">
+        <h2 id="edit-heading">Edit booking</h2>
+        <p v-if="editError" class="alert" role="alert">{{ editError }}</p>
+        <label class="field"><span>Meeting title</span>
+          <input id="edit-booking-title" v-model="draftTitle" class="control" required />
+        </label>
+        <label class="field"><span>Start time (campus time)</span>
+          <input v-model="draftStart" class="control" type="datetime-local" required />
+        </label>
+        <label class="field"><span>End time (campus time)</span>
+          <input v-model="draftEnd" class="control" type="datetime-local" required />
+        </label>
+        <div class="dialog-actions">
+          <button class="btn" type="button" :disabled="savingEdit" @click="editDialog?.close()">Close</button>
+          <button class="btn btn-primary" type="submit" :disabled="savingEdit">Save changes</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog ref="dialog" class="card cancel-dialog" aria-labelledby="cancel-heading"
       @close="targetBooking = undefined" @cancel="(event) => { if (saving) event.preventDefault() }">
@@ -141,6 +216,7 @@ async function cancel() {
 .tabs .btn:not(.btn-primary):hover { background: var(--surface); }
 .booking-list { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
 .booking-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; }
+.booking-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
 .booking-body { min-width: 0; display: grid; gap: 6px; overflow-wrap: anywhere; }
 .booking-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .booking-heading h2 { font-size: 17px; }
