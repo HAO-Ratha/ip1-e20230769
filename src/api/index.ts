@@ -1,9 +1,9 @@
-import type { Booking, BookingInput, Room, Tone } from '@/types'
+import type { Booking, BookingInput, Room, Tone, User } from '@/types'
 import { campusInstant, campusSlot, shiftDate } from '@/utils/time'
 
 type Page<T> = { data: T[]; total: number }
 type FieldError = { field: string; message: string }
-type RequestOptions = { method?: string; body?: object; signal?: AbortSignal }
+type RequestOptions = { method?: string; body?: object; signal?: AbortSignal; anonymous?: boolean }
 
 export class ApiError extends Error {
   constructor(readonly statusCode: number, message: string, readonly fields: FieldError[] = []) {
@@ -11,15 +11,16 @@ export class ApiError extends Error {
   }
 }
 
-let demoProfileId: string | undefined
+let authorization: { token: string; unauthorized: () => void } | undefined
 
-export function setDemoProfile(id?: string) {
-  demoProfileId = id
+export function setAuthorization(token?: string, unauthorized?: () => void) {
+  authorization = token && unauthorized ? { token, unauthorized } : undefined
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const base = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
   if (!base) throw new Error('The API address is missing. Set VITE_API_URL in the frontend .env file.')
+  const session = options.anonymous ? undefined : authorization
   let response: Response
   try {
     response = await fetch(`${base}${path}`, {
@@ -27,7 +28,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       headers: {
         Accept: 'application/json',
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(demoProfileId ? { 'X-Demo-User': demoProfileId } : {}),
+        ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
       },
       body: options.body ? JSON.stringify(options.body) : undefined,
       credentials: 'omit',
@@ -37,6 +38,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new Error('Could not reach the booking API. Check your connection and try again.')
   }
   if (!response.ok) {
+    if (response.status === 401 && session === authorization) session?.unauthorized()
     const error = await response.json().catch(() => ({})) as { message?: string; fieldErrors?: FieldError[] }
     const fields = error.fieldErrors ?? []
     throw new ApiError(response.status, fields[0]?.message ?? error.message ?? 'The booking API could not complete the request.', fields)
@@ -78,6 +80,12 @@ function toBooking(row: ApiBooking): Booking {
 }
 
 export const api = {
+  authenticate(email: string, password: string, name?: string) {
+    return request<{ accessToken: string; expiresIn: number; user: User }>(
+      name === undefined ? '/auth/login' : '/auth/register',
+      { method: 'POST', anonymous: true, body: { email, password, name } },
+    )
+  },
   async listRooms(): Promise<Room[]> {
     const rooms = await listAll<ApiRoom>('/rooms')
     return rooms.map(({ location, facilities, ...room }) => ({ ...room, floor: location, amenities: facilities }))

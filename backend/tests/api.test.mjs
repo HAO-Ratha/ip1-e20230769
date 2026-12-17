@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import 'reflect-metadata';
 import 'dotenv/config';
 import assert from 'node:assert/strict';
@@ -15,7 +16,8 @@ const epoch = '2032-05-05T02:00:00.000Z';
 const time = minutes => new Date(Date.parse(epoch) + minutes * 60_000).toISOString();
 const slot = (start, end) => ({ startTime: time(start), endTime: time(end) });
 const body = (start = 60, end = 120) => ({ roomId: 'r1', title: 'Group meeting', ...slot(start, end) });
-const actor = (req, id = 'pisey') => req.set('x-demo-user', id);
+process.env.JWT_SECRET = 'local-test-signing-key-used-only-in-tests';
+const actor = (req, id = 'pisey') => req.auth(jwt.sign({}, process.env.JWT_SECRET, { subject: id, expiresIn: 120 }), { type: 'bearer' });
 
 for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['memory']) {
   describe('HTTP API (' + mode + ')', () => {
@@ -59,9 +61,46 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
       await db?.$disconnect();
     });
 
+    test('registers a campus user, stores a bcrypt hash and logs in with the correct password', async () => {
+      const credentials = { email: 'new-user@example.test', password: 'test-password-456' };
+      await http.post('/auth/register').send({ ...credentials, name: 'Campus User', role: 'ADMIN' }).expect(400);
+      const { body: account } = await http.post('/auth/register').send({ ...credentials, name: 'Campus User' }).expect(201);
+      assert.equal(account.user.role, 'USER');
+      assert.ok(!('passwordHash' in account.user) && !('password_hash' in account.user));
+      if (db) {
+        const saved = await db.user.findUnique({ where: { id: account.user.id } });
+        assert.match(saved.passwordHash, /^\$2[ab]\$/);
+      }
+      await http.post('/auth/login').send({ ...credentials, password: 'wrong-password' }).expect(401);
+      const { body: session } = await http.post('/auth/login').send(credentials).expect(200);
+      await http.get('/rooms').auth(session.accessToken, { type: 'bearer' }).expect(200);
+      await http.get('/admin/bookings').auth(session.accessToken, { type: 'bearer' }).expect(403);
+      const { body: profile } = await actor(http.get('/users/' + account.user.id), 'admin').expect(200);
+      assert.ok(!('passwordHash' in profile) && !('password_hash' in profile));
+      if (mode === 'postgres') {
+        const second = await start();
+        await second.get('/rooms').auth(account.accessToken, { type: 'bearer' }).expect(200);
+      }
+    });
+
+    test('requires bearer credentials, rejects an expired JWT, and protects both key actions', async () => {
+      const expired = jwt.sign({}, process.env.JWT_SECRET, { subject: 'admin', expiresIn: -1 });
+      await http.get('/rooms').auth(expired, { type: 'bearer' }).expect(401);
+      await http.get('/rooms').set('x-demo-user', 'admin').expect(401);
+      await http.get('/admin/stats').expect(401);
+      await actor(http.get('/admin/stats')).expect(403);
+      await actor(http.get('/admin/stats'), 'admin').expect(200);
+      for (const action of ['issue-key', 'return-key']) {
+        const path = '/bookings/missing/' + action;
+        await http.patch(path).expect(401);
+        await actor(http.patch(path)).expect(403);
+        await actor(http.patch(path), 'admin').expect(404);
+      }
+    });
+
     test('validates DTOs and returns the same error shape for 400, 401, 403 and 404', async () => {
       const missing = await http.get('/rooms').expect(401);
-      assert.deepEqual(missing.body, { statusCode: 401, message: 'A valid demo user is required', fieldErrors: [] });
+      assert.deepEqual(missing.body, { statusCode: 401, message: 'Sign in required', fieldErrors: [] });
       await actor(http.get('/rooms/missing')).expect(404);
       await actor(http.post('/rooms')).send({ name: 'Room', location: 'North', capacity: 1, facilities: [] }).expect(403);
       const invalid = await actor(http.post('/rooms'), 'admin')
@@ -140,10 +179,10 @@ for (const mode of process.env.TEST_DATABASE_URL ? ['memory', 'postgres'] : ['me
         const preflight = origin => server.options('/bookings')
           .set('Origin', origin)
           .set('Access-Control-Request-Method', 'POST')
-          .set('Access-Control-Request-Headers', 'content-type,x-demo-user');
+          .set('Access-Control-Request-Headers', 'content-type,authorization');
         const response = await preflight(allowed).expect(204);
         assert.equal(response.headers['access-control-allow-origin'], allowed);
-        assert.match(response.headers['access-control-allow-headers'], /x-demo-user/i);
+        assert.match(response.headers['access-control-allow-headers'], /authorization/i);
         const unlisted = await preflight('http://other.example.test');
         assert.equal(unlisted.headers['access-control-allow-origin'], undefined);
       } finally {

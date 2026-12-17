@@ -14,7 +14,7 @@ interface Table<T> {
 }
 
 export interface Tables {
-  users: Table<User>;
+  users: Table<User> & { findByEmail(email: string): Promise<User | null> };
   rooms: Table<Room>;
   bookings: Table<Booking>;
 }
@@ -32,6 +32,7 @@ function memoryTable<T extends { id: string }>(rows: T[]): Table<T> {
 function prismaTables(db: Prisma.TransactionClient): Tables {
   return {
     users: {
+      findByEmail: email => db.user.findUnique({ where: { email } }),
       list: () => db.user.findMany(),
       get: id => db.user.findUnique({ where: { id } }),
       create: data => db.user.create({ data }),
@@ -67,7 +68,12 @@ export class Store implements OnModuleDestroy {
       this.tables = prismaTables(this.prisma);
     } else if (mode === 'memory') {
       const seed = fixtures(clock.now());
-      this.tables = { users: memoryTable(seed.users), rooms: memoryTable(seed.rooms), bookings: memoryTable(seed.bookings) };
+      const users = memoryTable(seed.users);
+      this.tables = {
+        users: { ...users, findByEmail: async email => (await users.list()).find(user => user.email === email) ?? null },
+        rooms: memoryTable(seed.rooms),
+        bookings: memoryTable(seed.bookings),
+      };
     } else {
       throw new Error('STORE_MODE must be postgres or memory');
     }

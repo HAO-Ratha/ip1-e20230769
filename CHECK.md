@@ -95,3 +95,16 @@ Final backend evidence is 13 passing HTTP tests and a successful TypeScript buil
 Check 5 covers registration, password hashing, JWT authentication, and the corresponding security checklist and token-storage explanation. Check 4 exercises roles through the seeded local demo profiles.
 
 Explain-back files are `src/api/index.ts`, `backend/src/data/store.ts`, and `backend/prisma/schema.prisma`.
+
+## Check 5 authentication
+
+- [x] Migrate `password_hash` and seed campus and administrator credentials from environment variables.
+- [x] Issue expiring JWTs for registration and login. Omit hashes from all profile responses.
+- [x] Require a verified bearer token. Verify 401, 403, and ownership 404 behavior, including issue key and return key.
+- [x] Verify Vue registration, sign-in, sign-out, and protected navigation in Chrome.
+- [x] Pass frontend lint, production build, 7 booking-rule tests, and 21 API tests in memory and on the dedicated PostgreSQL database.
+- [ ] Human review. Full M4 story acceptance, the search/filter/pagination stretch, and Swagger remain open.
+
+Review found five high-severity npm audit entries in the Prisma dependency chain. They remain open. The official week 9 checklist template was unavailable in the project files. The Check 5 verification covered the SRS authentication and authorization requirements.
+
+Explain-back files are `backend/src/auth/auth.ts`, `backend/src/bookings/bookings.service.ts`, and `src/stores/auth.ts`.

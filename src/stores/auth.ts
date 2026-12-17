@@ -1,42 +1,26 @@
-import { computed, ref } from 'vue'
+﻿import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { setDemoProfile } from '@/api'
+import { api, setAuthorization } from '@/api'
 import type { User } from '@/types'
 
-const KEY = 'mrb.demo-profile'
-export const demoProfiles = [
-  { id: 'pisey', name: 'Pisey', role: 'USER' },
-  { id: 'sokha', name: 'Sokha', role: 'USER' },
-  { id: 'admin', name: 'Administrator', role: 'ADMIN' },
-] satisfies User[]
-
-function load(): User | null {
-  try {
-    const id = localStorage.getItem(KEY)
-    return demoProfiles.find(profile => profile.id === id) ?? null
-  } catch {
-    return null
-  }
-}
-
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<User | null>(load())
-  setDemoProfile(user.value?.id)
+  const user = ref<User | null>(null)
   const isAuthenticated = computed(() => user.value !== null)
   const firstName = computed(() => user.value?.name.split(' ')[0] ?? '')
+  let expiration: ReturnType<typeof setTimeout> | undefined
 
-  function signIn(id: string) {
-    const profile = demoProfiles.find(candidate => candidate.id === id)
-    if (!profile) return
-    setDemoProfile(profile.id)
-    user.value = profile
-    try { localStorage.setItem(KEY, profile.id) } catch { /* ignore */ }
+  async function signIn(email: string, password: string, name?: string) {
+    const session = await api.authenticate(email, password, name)
+    clearTimeout(expiration)
+    setAuthorization(session.accessToken, signOut)
+    user.value = session.user
+    expiration = setTimeout(signOut, session.expiresIn * 1000)
   }
 
   function signOut() {
-    setDemoProfile()
+    clearTimeout(expiration)
+    setAuthorization()
     user.value = null
-    try { localStorage.removeItem(KEY) } catch { /* ignore */ }
   }
 
   return { user, isAuthenticated, firstName, signIn, signOut }

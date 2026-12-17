@@ -37,6 +37,20 @@ export class BookingsService {
     return this.listResponse(rows, query, now);
   }
 
+  async stats(actor: string | undefined) {
+    const { tables } = this.store;
+    await requireActor(tables, actor, true);
+    const bookings = await tables.bookings.list();
+    const now = this.clock.now();
+    const byStatus = { CONFIRMED: 0, KEY_ISSUED: 0, COMPLETED: 0, CANCELLED: 0 };
+    let overdue = 0;
+    for (const booking of bookings) {
+      byStatus[booking.status]++;
+      if (isOverdue(booking, now)) overdue++;
+    }
+    return { total: bookings.length, byStatus, overdue };
+  }
+
   async get(actorId: string | undefined, id: string) {
     const actor = await requireActor(this.store.tables, actorId);
     const booking = await this.find(this.store.tables, id);

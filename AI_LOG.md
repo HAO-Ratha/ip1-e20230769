@@ -164,3 +164,11 @@ Read the role and guard sections of `docs/SPEC.md` and SRS v1.1 §§4.2 and 5.3.
 - `npm.cmd test` with the dedicated `TEST_DATABASE_URL` passed 17 HTTP tests, including CORS, private schedule details, database-enforced overlap protection and restart persistence.
 - The first `npm.cmd run lint` picked up generated Prisma output under `backend/dist`. Excluded generated build directories and reran lint successfully. `node --test tests/booking-rules.test.mjs` passed 7 tests, and `npm.cmd run build` passed with the local `VITE_API_URL`.
 - Started the compiled PostgreSQL API using `node --env-file=.env.check4-local dist/main.js` and Vite using `node node_modules/vite/bin/vite.js --strictPort`. Ran a temporary Chrome DevTools smoke script. Corrected two harness waits so they checked completed navigation before testing the redirect or reloading. The final run passed catalogue, booking, reload, administrator route and key-return checks, plus a blocked-request connectivity error and retry.
+
+## Check 5 authentication
+
+- Reviewed the campus-booking skill, SRS guard table and master plan. Implemented the authentication checkpoint and added an explain-back example to `MILESTONES.md`.
+- `npm.cmd install --offline` could not find the bcrypt package in the sandbox cache. Installed bcrypt, jsonwebtoken and their TypeScript definitions with npm network access. `npm.cmd run generate` and the backend build passed.
+- Ran `npm.cmd run db:deploy` on the isolated development and dedicated test databases, then seeded the development account hashes using temporary environment values. `npm.cmd test` passed all 21 API tests in memory and PostgreSQL.
+- Fixed a lint error in the login redirect expression. Final `npm.cmd run lint`, `npm.cmd run build` and `node --test tests/booking-rules.test.mjs` passed. A headless Chrome smoke test verified registration, account navigation, wrong-password feedback, sign-out and the sign-in requirement after refresh.
+- `npm.cmd audit --omit=dev --json` reported five high-severity entries in the Prisma dependency chain. No dependency upgrade was forced.

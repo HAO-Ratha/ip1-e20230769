@@ -1,13 +1,17 @@
-# API contract · Check 4
+# API contract · Check 5
 
 This contract follows Campus Booking SRS v1.1 §10. Check 4 uses PostgreSQL through Prisma by default. The memory store remains available for the API test suite.
 
 ## Request conventions
 
 - The base URL comes from `VITE_API_URL` in Vue and from the environment-configured host and port in NestJS. JSON requests use `Content-Type: application/json`.
-- For the local demo, send `X-Demo-User: pisey`, `sokha`, or `admin`. This header selects a fixture identity for testing roles and ownership. The server binds to loopback. JWT authentication and password-based registration belong to Check 5.
+- Send `Authorization: Bearer <accessToken>` for protected routes. Missing or invalid tokens return 401, a role mismatch returns 403, and a booking owned by someone else returns 404 where ownership is required.
 - Send ISO 8601 booking times with an explicit offset or `Z`. API responses serialize times in UTC. For example, `09:00+07:00` is `02:00Z`. The admin date filter uses the campus calendar in UTC+07:00.
 - List endpoints return `{ "data": [], "total": 0, "page": 1, "limit": 10 }`. `page` starts at 1 and `limit` is between 1 and 50.
+
+## Authentication
+
+`POST /auth/register` accepts `name`, `email`, and `password` (201). Registration creates a campus user. `POST /auth/login` accepts `email` and `password` (200). Both return `{ accessToken, expiresIn, user }`. The token expires after 30 minutes. User responses omit password hashes.
 
 ## Rooms
 
@@ -90,4 +94,4 @@ All errors contain a numeric `statusCode`, a string `message`, and a `fieldError
 }
 ```
 
-SRS routes planned after this checkpoint include `POST /auth/register`, `POST /auth/login`, and `GET /admin/stats`. The key rules here apply to the reservation's scheduled window. Extended physical access restrictions for an overdue key remain a policy question.
+`GET /admin/stats` returns the administrator-only booking totals, counts by status, and overdue key count. The key rules apply to the reservation's scheduled window. Extended physical access restrictions for an overdue key remain a policy question.

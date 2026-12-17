@@ -14,7 +14,7 @@ npm ci
 Copy-Item .env.example .env
 ```
 
-In `backend/.env`, replace the local password placeholder in both `POSTGRES_PASSWORD` and `DATABASE_URL`. Use the same port, account, and password in the connection string. Keep `CORS_ORIGINS` set to the exact Vite origin. List multiple origins separated by commas if needed.
+In `backend/.env`, replace the local password placeholder in both `POSTGRES_PASSWORD` and `DATABASE_URL`. Use the same port, account, and password in the connection string. Set `JWT_SECRET` to a randomly generated secret of at least 32 bytes. Set different `SEED_ADMIN_PASSWORD` and `SEED_USER_PASSWORD` values with at least 8 characters each. Keep `CORS_ORIGINS` set to the exact Vite origin. List multiple origins separated by commas if needed.
 
 ```powershell
 docker compose up -d --wait
@@ -26,11 +26,11 @@ npm run dev
 
 From the repository root in a second terminal, run `npm run dev` and open the address Vite prints. The example frontend environment points to `http://localhost:3000`. Set `VITE_API_URL` and restart Vite if the backend port changes.
 
-The API binds to a loopback interface. The Check 4 seed creates the local profiles Pisey, Sokha and Administrator. Pick one on the sign-in screen. The selection is for local development with the Check 4 demo identity header. Account registration and password authentication are part of Check 5.
+The API binds to loopback with the example configuration. Sign in as `admin@example.test` with `SEED_ADMIN_PASSWORD` or as `pisey@example.test` / `sokha@example.test` with `SEED_USER_PASSWORD`. New campus users can register from the sign-in page. Refreshing the page requires signing in again.
 
 ## Reserve a room
 
-1. Select Pisey on the sign-in page.
+1. Sign in as a campus user.
 2. Pick the date and time in Rooms.
 3. Choose an available room.
 4. Enter a meeting title, review the details and confirm.

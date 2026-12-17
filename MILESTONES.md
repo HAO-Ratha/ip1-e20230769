@@ -31,4 +31,14 @@ See the [ERD](docs/ERD.md) and [API contract](docs/API.md).
 3. **1:25–2:20** Switch to the Administrator profile and open Bookings & Keys. Return a seeded outstanding key and show the resulting Completed status. If demonstrating issue as well, prepare a confirmed booking within its 15-minute handover window.
 4. **2:20–3:00** Restart the backend, reload My Bookings and show the persisted record. Point to `VITE_API_URL` and the centralized client.
 
-The browser stores the selected demo profile ID in local storage. This is a fixture identifier, not a credential. The token-storage explanation and the week 9 security checklist belong to the authentication review. The live practice presentation is pending.
+The Check 4 demo used a local profile selector. The live practice presentation is pending.
+
+## Check 5 authentication
+
+### Where is the token stored?
+
+The access token lives in browser memory for the current page. The API client sends it in the Authorization header. Signing out, expiring the session, or reloading the page clears that browser session. A script injected into the page could still make requests during an active session. A copied token can be replayed until its 30-minute expiry.
+
+### What bug would one test catch?
+
+The key-action access test checks both issue and return. An unauthenticated caller gets 401, and a signed-in campus user gets 403 even when using the same endpoint as an administrator. This catches a regression where a key action accidentally becomes available to someone outside the admin role.

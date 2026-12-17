@@ -21,3 +21,11 @@ Implementation paths without a prefix in the table are relative to `backend/src/
 | §8, TC-29, restart persistence | `backend/prisma` contains schema, migrations and the seed. The PostgreSQL suite verifies restart persistence and concurrent overlap handling. |
 | BR-07, TC-12 | Booking ownership checks remain in the services. The HTTP schedule test checks that other users receive only room IDs and occupied time ranges. |
 | FR-01, FR-02, BR-01, authenticated FR-16 | Check 5 scope. Check 4 keeps the loopback-only seeded profile selector. |
+
+## Check 5 authentication
+
+| SRS area | Implementation and verification |
+| --- | --- |
+| FR-01, FR-02, BR-01, TC-01, TC-02 | Registration and login return a signed JWT. The PostgreSQL test verifies that the stored credential is a bcrypt hash. |
+| BR-07, TC-12, TC-15, TC-21, TC-24 | The bearer guard verifies tokens. Service checks enforce roles and ownership, including both key actions and admin statistics. |
+| FR-16 | Vue Router uses the Pinia authentication state. The shared API client attaches the bearer token. |

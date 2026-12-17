@@ -1,22 +1,34 @@
 @base = http://127.0.0.1:3000
-@admin = admin
-@user = pisey
+@admin = paste-admin-access-token
+@user = paste-user-access-token
 @start = 2032-05-05T03:00:00Z
 @end = 2032-05-05T04:00:00Z
 @handoverBooking = replace-with-an-upcoming-confirmed-booking-id
 
+### Register a campus user
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{ "name": "Example User", "email": "new-user@example.test", "password": "replace-with-a-test-password" }
+
+### Sign in and copy accessToken into the user or admin variable
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "pisey@example.test", "password": "replace-with-the-seed-password" }
+
 ### List active rooms
 GET {{base}}/rooms
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 
 ### Read busy time ranges without booking details
 GET {{base}}/rooms/schedule?startTime={{start}}&endTime={{end}}
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 
 ### Create a room
 # @name newRoom
 POST {{base}}/rooms
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 Content-Type: application/json
 
 {
@@ -28,19 +40,19 @@ Content-Type: application/json
 
 ### Update the room
 PATCH {{base}}/rooms/{{newRoom.response.body.$.id}}
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 Content-Type: application/json
 
 { "capacity": 10 }
 
 ### Check availability
 GET {{base}}/rooms/{{newRoom.response.body.$.id}}/availability?startTime={{start}}&endTime={{end}}
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 
 ### Book a room
 # @name booking
 POST {{base}}/bookings
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 Content-Type: application/json
 
 {
@@ -52,7 +64,7 @@ Content-Type: application/json
 
 ### Repeat the booking for 409 before cancelling
 POST {{base}}/bookings
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 Content-Type: application/json
 
 {
@@ -64,38 +76,38 @@ Content-Type: application/json
 
 ### My bookings
 GET {{base}}/bookings/me
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 
 ### Edit booking title
 PATCH {{base}}/bookings/{{booking.response.body.$.id}}
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 Content-Type: application/json
 
 { "title": "Updated project meeting" }
 
 ### Cancel the booking and preserve the record
 DELETE {{base}}/bookings/{{booking.response.body.$.id}}
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 
 ### Deactivate the room
 DELETE {{base}}/rooms/{{newRoom.response.body.$.id}}
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 
 ### List overdue keys
 GET {{base}}/admin/bookings?overdue=true
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 
 ### Release the seeded overdue key
 PATCH {{base}}/bookings/demo-overdue/return-key
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 
 ### Issue a key within 15 minutes before the confirmed booking starts, or during the booking
 PATCH {{base}}/bookings/{{handoverBooking}}/issue-key
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 
 ### Response 400 for an unexpected field
 POST {{base}}/rooms
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 Content-Type: application/json
 
 {
@@ -108,27 +120,27 @@ Content-Type: application/json
 
 ### Response 404
 GET {{base}}/rooms/missing
-X-Demo-User: {{user}}
+Authorization: Bearer {{user}}
 
 ### Create a user
 # @name newUser
 POST {{base}}/users
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 Content-Type: application/json
 
 { "name": "New user", "email": "new-user@example.test" }
 
 ### Read user
 GET {{base}}/users/{{newUser.response.body.$.id}}
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 
 ### Update user
 PATCH {{base}}/users/{{newUser.response.body.$.id}}
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}
 Content-Type: application/json
 
 { "name": "Updated user" }
 
 ### Deactivate user
 DELETE {{base}}/users/{{newUser.response.body.$.id}}
-X-Demo-User: {{admin}}
+Authorization: Bearer {{admin}}

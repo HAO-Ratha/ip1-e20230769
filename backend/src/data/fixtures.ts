@@ -3,9 +3,9 @@ import type { Booking, Room, User } from '../generated/prisma/client.js';
 export function fixtures(now: Date) {
   const time = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
   const users: User[] = [
-    { id: 'admin', name: 'Administrator', email: 'admin@example.test', role: 'ADMIN', isActive: true, createdAt: now },
-    { id: 'pisey', name: 'Pisey', email: 'pisey@example.test', role: 'USER', isActive: true, createdAt: now },
-    { id: 'sokha', name: 'Sokha', email: 'sokha@example.test', role: 'USER', isActive: true, createdAt: now },
+    { id: 'admin', name: 'Administrator', email: 'admin@example.test', role: 'ADMIN', passwordHash: null, isActive: true, createdAt: now },
+    { id: 'pisey', name: 'Pisey', email: 'pisey@example.test', role: 'USER', passwordHash: null, isActive: true, createdAt: now },
+    { id: 'sokha', name: 'Sokha', email: 'sokha@example.test', role: 'USER', passwordHash: null, isActive: true, createdAt: now },
   ];
   const rooms: Room[] = [
     { id: 'r1', name: 'Lotus Room', location: 'Building A', capacity: 8, facilities: ['Whiteboard'] },

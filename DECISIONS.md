@@ -39,3 +39,10 @@
 - Preserve the time-based room views using a bounded schedule endpoint that provides room IDs and busy ranges. Booking titles and organizers stay in the existing own-bookings and administrator endpoints.
 - Preserve existing timestamp values by renaming database columns in a new migration. Prisma and the JSON API retain camelCase property names.
 - Use the campus UTC+07:00 calendar in the frontend, matching the backend date filter and storing instants in UTC.
+
+## Check 5 authentication
+
+- Keep HS256 bearer JWTs in browser memory with a 30-minute expiry. The API checks the current account and role at request time. Sign-out discards the browser token.
+- Keep the password hash column nullable during migration so Check 4 fixtures and history remain intact. A profile without a hash cannot sign in. The seed fills missing fixture hashes without resetting existing credentials.
+- Use the existing service-level role and ownership checks after the global JWT guard. Include the administrator statistics route in the guard verification.
+- Keep M4 feature-complete sign-off open at the Check 5 review gate.

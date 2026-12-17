@@ -1,3 +1,4 @@
+import { publicUser } from '../auth/auth.js';
 import { randomUUID } from 'node:crypto';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { requireActor } from '../common/actor.js';
@@ -16,12 +17,12 @@ export class UsersService {
   async list(actor: string | undefined, query: PageQuery) {
     await requireActor(this.store.tables, actor, true);
     const users = await this.store.tables.users.list();
-    return paginate(users.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), query);
+    return paginate(users.map(publicUser).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), query);
   }
 
   async get(actor: string | undefined, id: string) {
     await requireActor(this.store.tables, actor, true);
-    return this.find(this.store.tables, id);
+    return publicUser(await this.find(this.store.tables, id));
   }
 
   create(actor: string | undefined, dto: CreateUserDto) {
@@ -29,9 +30,9 @@ export class UsersService {
       await requireActor(tables, actor, true);
       const email = dto.email.toLowerCase();
       await this.checkEmail(tables, email);
-      return tables.users.create({
-        id: randomUUID(), name: dto.name, email, role: 'USER', isActive: true, createdAt: this.clock.now(),
-      });
+      return publicUser(await tables.users.create({
+        id: randomUUID(), name: dto.name, email, passwordHash: null, role: 'USER', isActive: true, createdAt: this.clock.now(),
+      }));
     });
   }
 
@@ -41,7 +42,7 @@ export class UsersService {
       const user = await this.find(tables, id);
       const email = dto.email?.toLowerCase() ?? user.email;
       await this.checkEmail(tables, email, id);
-      return tables.users.update({ ...user, email, name: dto.name ?? user.name });
+      return publicUser(await tables.users.update({ ...user, email, name: dto.name ?? user.name }));
     });
   }
 

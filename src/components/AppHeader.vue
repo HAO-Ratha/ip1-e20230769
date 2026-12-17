@@ -52,7 +52,7 @@ function signOut() {
         Campus Booking
       </div>
 
-      <span v-if="demo" class="demo-label muted">Demo sign-in</span>
+      <span v-if="demo" class="demo-label muted">Campus accounts</span>
       <template v-else>
         <nav class="navigation" aria-label="Main navigation">
           <RouterLink v-for="link in links" :key="link.name" :to="{ name: link.name }"

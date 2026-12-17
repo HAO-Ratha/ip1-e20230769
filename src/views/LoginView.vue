@@ -1,19 +1,39 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Info } from 'lucide-vue-next'
+import { ArrowRight } from 'lucide-vue-next'
 import AppHeader from '@/components/AppHeader.vue'
-import { demoProfiles, useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const profileId = ref('pisey')
+const registering = ref(false)
+const name = ref('')
+const email = ref('')
+const password = ref('')
+const error = ref('')
+const pending = ref(false)
 
-function submit() {
-  auth.signIn(profileId.value)
-  const next = route.query.next
-  void router.push(typeof next === 'string' && /^\/(?!\/)/.test(next) ? next : { name: 'rooms' })
+async function submit() {
+  if (pending.value) return
+  pending.value = true
+  error.value = ''
+  try {
+    await auth.signIn(email.value.trim(), password.value, registering.value ? name.value.trim() : undefined)
+    const next = route.query.next
+    await router.replace(typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : { name: 'rooms' })
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Try again.'
+  } finally {
+    pending.value = false
+  }
+}
+
+function toggle() {
+  registering.value = !registering.value
+  password.value = ''
+  error.value = ''
 }
 </script>
 
@@ -21,20 +41,27 @@ function submit() {
   <AppHeader demo />
   <main class="login">
     <form class="card login-card" @submit.prevent="submit">
-      <div>
-        <h1 class="page-title">Sign in</h1>
-        <p class="page-sub">Access campus meeting room search and reservations.</p>
-      </div>
-      <p class="demo-note"><Info :size="20" aria-hidden="true" /> Choose a seeded profile to use the local demo.</p>
-      <div class="field">
-        <label for="demo-profile">Demo profile</label>
-        <select id="demo-profile" v-model="profileId" class="control">
-          <option v-for="profile in demoProfiles" :key="profile.id" :value="profile.id">
-            {{ profile.role === 'ADMIN' ? profile.name : `${profile.name} (campus user)` }}
-          </option>
-        </select>
-      </div>
-      <button class="btn btn-primary" type="submit">Sign in <ArrowRight :size="18" aria-hidden="true" /></button>
+      <h1 class="page-title">{{ registering ? 'Create an account' : 'Sign in' }}</h1>
+      <p v-if="error" class="alert" role="alert">{{ error }}</p>
+      <label v-if="registering" class="field">
+        <span>Name</span>
+        <input v-model="name" class="control" autocomplete="name" maxlength="100" required />
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input v-model="email" class="control" type="email" autocomplete="username" required />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input v-model="password" class="control" type="password" minlength="8" maxlength="72"
+          :autocomplete="registering ? 'new-password' : 'current-password'" required />
+      </label>
+      <button class="btn btn-primary" type="submit" :disabled="pending">
+        {{ registering ? 'Register' : 'Sign in' }} <ArrowRight :size="18" aria-hidden="true" />
+      </button>
+      <button class="btn" type="button" :disabled="pending" @click="toggle">
+        {{ registering ? 'Back to sign in' : 'Create an account' }}
+      </button>
     </form>
   </main>
 </template>
@@ -42,7 +69,5 @@ function submit() {
 <style scoped>
 .login { min-height: calc(100dvh - 64px); display: grid; place-items: center; padding: 24px 16px; }
 .login-card { width: min(100%, 448px); padding: 32px; display: grid; gap: 16px; }
-.demo-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 14px; }
-.demo-note svg { flex: none; color: var(--navy-700); }
 @media (max-width: 600px) { .login-card { padding: 24px; } }
 </style>
