@@ -2,6 +2,8 @@
 
 Campus Booking lets campus users reserve meeting rooms and administrators manage reservations and room keys. The Vue frontend calls a NestJS API backed by Prisma and PostgreSQL.
 
+![Rooms page wireframe](resource/Web-page/Room.png)
+
 ## Local setup
 
 Install Node.js 22.18+ with npm and start Docker. Run these PowerShell commands from the repository root.
@@ -26,7 +28,7 @@ npm run dev
 
 From the repository root in a second terminal, run `npm run dev` and open the address Vite prints. The example frontend environment points to `http://localhost:3000`. Set `VITE_API_URL` and restart Vite if the backend port changes.
 
-The API binds to loopback with the example configuration. Sign in as `admin@example.test` with `SEED_ADMIN_PASSWORD` or as `pisey@example.test` / `sokha@example.test` with `SEED_USER_PASSWORD`. New campus users can register from the sign-in page. Refreshing the page requires signing in again.
+The API binds to loopback with the example configuration. On a newly seeded database, sign in as `admin@example.test` with `SEED_ADMIN_PASSWORD` or as `pisey@example.test` or `sokha@example.test` with `SEED_USER_PASSWORD`. Rerunning the seed preserves existing passwords. New campus users can register from the sign-in page. Refreshing the page requires signing in again.
 
 If sign-in reports a missing API address, check the repository-root `.env` for `VITE_API_URL` and restart Vite. If the browser cannot reach the API, check that NestJS is running and that `CORS_ORIGINS` includes the exact browser origin, including its port.
 

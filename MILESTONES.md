@@ -42,3 +42,7 @@ The access token lives in browser memory for the current page. The API client se
 ### What bug would one test catch?
 
 The key-action access test checks both issue and return. An unauthenticated caller gets 401, and a signed-in campus user gets 403 even when using the same endpoint as an administrator. This catches a regression where a key action accidentally becomes available to someone outside the admin role.
+
+## Check 7 test-first story
+
+US-05 covers editing an upcoming booking. Commit `d3b2fa0` adds a Vue test that fails when the owner has no Edit booking action. Commit `48db426` adds the edit form and the shared API client call. The test checks that saving sends a PATCH request and refreshes the visible booking. The HTTP suite checks that another user and an administrator who does not own the booking receive 404, and that a conflicting edit returns 409.

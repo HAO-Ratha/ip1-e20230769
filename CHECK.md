@@ -125,3 +125,15 @@ Explain-back files are `src/utils/usePagedList.ts`, `backend/tests/api.test.mjs`
 ### Rooms catalogue follow-up
 
 - The local API returned 200 and three active rooms. A plain HTML template hid the catalogue and filters. Removed the wrapper and added a Vue regression test for visible cards when availability fails.
+
+## Check 7 final review
+
+- [x] Mark all ten stories in SPEC. Nine are Done. US-07 remains Not done because the admin room-management screen is missing.
+- [x] Update the README with setup, seeded accounts, walkthrough, test commands, and the room wireframe.
+- [x] Clone the implementation commit locally, install from both lockfiles, and rerun lint, the production build, 9 Vue tests, 7 booking-rule tests, and 23 API tests across memory and dedicated PostgreSQL. All 39 tests passed with none skipped.
+- [x] Preserve the US-05 failing test in commit `d3b2fa0`, before the implementation in `48db426`. Chrome verified that an overlapping edit preserves the draft and that a corrected edit saves its title and time in PostgreSQL.
+- [x] Restore an isolated PostgreSQL dump and compare booking counts. Source and restore each contained 10,008 bookings.
+- [x] Search reachable Git history for common key and token signatures. No matches were found. Only placeholder environment examples appear in history.
+- [ ] Human review and the student-only practice exercise.
+
+Explain-back files are `tests/edit-booking.test.ts`, `src/views/MyBookingsView.vue`, and `backend/src/bookings/bookings.service.ts`.
